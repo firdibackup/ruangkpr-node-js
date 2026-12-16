@@ -46,14 +46,14 @@ export function OptimizeHeader({ screen, reached = screen, title, subtitle, back
 // sticky=false when stacked inside a column that is sticky itself (nested sticky asides overlap).
 export function Aside({ icon: Icon, title, note, rows, tone = 'info', sticky = true, children }) {
   return (
-    <aside className={`flex flex-col gap-3.5 rounded-card bg-card p-6 shadow-card${sticky ? ' lg:sticky lg:top-6' : ''}`}>
+    <aside className={`flex flex-col gap-3.5 rounded-card border border-border bg-card p-6${sticky ? ' lg:sticky lg:top-6' : ''}`}>
       <div className="flex items-center gap-2.5">
-        <Icon className="size-5 text-primary" aria-hidden />
-        <span className="text-base font-extrabold">{title}</span>
+        <Icon className="size-5 shrink-0 text-link" aria-hidden />
+        <span className="text-xl leading-7 font-display">{title}</span>
       </div>
       {children}
       {rows?.length > 0 && <SummaryRows size="sm" rows={rows} />}
-      {note && <p className={`rounded-xl px-3.5 py-3 text-[13px] leading-5 font-medium ${tone === 'warn' ? 'bg-warning-bg text-warning' : 'bg-secondary text-foreground'}`}>{note}</p>}
+      {note && <p className={tone === 'warn' ? 'rounded-xl bg-warning-bg px-3.5 py-3 text-[13px] leading-5 font-medium text-warning' : 'text-sm leading-[21px] text-muted-foreground'}>{note}</p>}
     </aside>
   )
 }

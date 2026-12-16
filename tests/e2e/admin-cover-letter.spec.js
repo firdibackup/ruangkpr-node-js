@@ -22,7 +22,7 @@ test('admin sets office defaults, then prints a prefilled cover letter for an ap
   await expect(sheet).toContainText('Rp. 400.000.000,00')
   await expect(sheet).toContainText('(Empat Ratus Juta Rupiah)')
   await expect(sheet).toContainText('RE/MAX Eagle Citraland')
-  await expect(sheet.getByRole('img', { name: 'RE/MAX' })).toBeVisible()
+  await expect(sheet.getByRole('img', { name: 'Mexi' })).toBeVisible()
   await expect(sheet.getByText('Eagle', { exact: true })).toBeVisible() // the name under the logo
   await expect(page.getByRole('checkbox', { name: 'Copy NPWP / SPT PPh 21 Pribadi — Pegawai' })).toBeChecked()
 

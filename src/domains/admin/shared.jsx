@@ -41,7 +41,7 @@ export function Kpi({ label, value, hint, change, vs, upIsGood }) {
   return (
     <div className="flex flex-col gap-1.5 rounded-card bg-card p-5 shadow-card">
       <dt className="text-[13px] font-semibold text-muted-foreground">{label}</dt>
-      <dd className="text-[30px] leading-none font-extrabold">{value}</dd>
+      <dd className="text-[30px] leading-none font-display">{value}</dd>
       {change != null && (
         <dd>
           <Change value={change} vs={vs} upIsGood={upIsGood} />
@@ -120,7 +120,7 @@ export function AdminHeader({ title, subtitle, back, actions }) {
           </Link>
         )}
         <div className="flex min-w-0 flex-col gap-1.5">
-          <h1 className="text-[22px] leading-tight font-extrabold tracking-[-0.4px] text-pretty lg:text-[30px]">{title}</h1>
+          <h1 className="text-[28px] leading-tight font-display text-pretty lg:text-[36px]">{title}</h1>
           {subtitle && <p className="text-[15px] text-muted-foreground">{subtitle}</p>}
         </div>
       </div>

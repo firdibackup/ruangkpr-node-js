@@ -77,31 +77,31 @@ export function AccountArchiveDetailPage() {
     <AdminHeader title={a.name || 'Arsip akun'} subtitle={`${a.contact ?? ''} · dihapus ${dateLong(a.closedAt)}`} back={ROOT} />
     <Notice tone="info" title="Riwayat tersimpan">Arsip ini hanya untuk internal. Pendaftaran ulang membuat akun baru dan tidak mengambil data atau dokumen dari arsip ini.</Notice>
     {a.status === 'deleting' && <Notice tone="warn" title="Penghapusan belum selesai">Sebagian berkas mungkin sudah dihapus. Ulangi Hapus Arsip Permanen untuk menyelesaikannya.</Notice>}
-    <Panel><h2 className="text-lg font-bold">Profil & penghasilan</h2>
+    <Panel><h2 className="text-[22px] leading-7 font-display">Profil & penghasilan</h2>
       <SummaryRows rows={[{ k: 'ID akun lama', v: a.originalUserId }, { k: 'Penghasilan bulanan', v: rupiah(s.finance?.monthlyIncome) }, { k: 'Batas penyimpanan', v: 'Tanpa batas waktu' }]} />
       <details><summary className="cursor-pointer font-semibold">Data pribadi</summary><div className="mt-3 text-sm"><RecordTree value={s.profile} /></div></details>
       <details><summary className="cursor-pointer font-semibold">Data keuangan</summary><div className="mt-3 text-sm"><RecordTree value={s.finance} /></div></details>
     </Panel>
-    <Panel><h2 className="text-lg font-bold">Riwayat pengajuan ({s.applications?.length ?? 0})</h2>
+    <Panel><h2 className="text-[22px] leading-7 font-display">Riwayat pengajuan ({s.applications?.length ?? 0})</h2>
       {!s.applications?.length && <p className="text-sm text-muted-foreground">Tidak ada pengajuan.</p>}
       {s.applications?.map((app) => <details key={app.id} className="border-b border-border pb-3 last:border-0"><summary className="cursor-pointer"><span className="mr-3 font-semibold">{app.id}</span><StatusChip status={app.status} /></summary><div className="mt-3 text-sm"><RecordTree value={app} /></div></details>)}
     </Panel>
-    <Panel><h2 className="text-lg font-bold">Riwayat KPR ({s.mortgages?.length ?? 0})</h2>
+    <Panel><h2 className="text-[22px] leading-7 font-display">Riwayat KPR ({s.mortgages?.length ?? 0})</h2>
       {!s.mortgages?.length && <p className="text-sm text-muted-foreground">Tidak ada KPR.</p>}
       {s.mortgages?.map((m) => <details key={m.id}><summary className="cursor-pointer font-semibold">{m.bankName || 'KPR'} · {m.id}</summary><div className="mt-3 text-sm"><RecordTree value={m} /></div></details>)}
     </Panel>
-    <Panel><h2 className="text-lg font-bold">Dokumen & bukti pembayaran ({a.files.length})</h2>
+    <Panel><h2 className="text-[22px] leading-7 font-display">Dokumen & bukti pembayaran ({a.files.length})</h2>
       {!a.files.length && <p className="text-sm text-muted-foreground">Tidak ada berkas tersimpan.</p>}
       {a.files.map((f) => <div key={`${f.bucket}/${f.path}`} className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-2 last:border-0">
         <div className="min-w-0"><p className="break-all text-sm font-semibold">{f.name || f.path.split('/').at(-1)}</p><p className="break-all text-xs text-muted-foreground">{f.bucket} / {f.path.split('/').slice(1, -1).join('/')}</p></div>
         <Button variant="neutral" disabled={opening !== null || a.status === 'deleting'} onClick={() => openFile(f)}>{opening === f.path ? 'Membuka…' : 'Unduh berkas'}</Button>
       </div>)}
     </Panel>
-    <Panel><h2 className="text-lg font-bold">Aktivitas & catatan tersimpan</h2>
+    <Panel><h2 className="text-[22px] leading-7 font-display">Aktivitas & catatan tersimpan</h2>
       {Object.entries({ activities: 'Aktivitas', userChanges: 'Perubahan data', adminNotes: 'Catatan admin', coverLetters: 'Surat pengantar', consents: 'Persetujuan', reminders: 'Pengingat', profileRecord: 'Data profil lengkap', kept: 'Data pengajuan tersimpan', simulation: 'Simulasi' }).filter(([key]) => s[key] != null).map(([key, label]) =>
         <details key={key}><summary className="cursor-pointer font-semibold">{label}</summary><div className="mt-3 text-sm"><RecordTree value={s[key]} /></div></details>)}
     </Panel>
-    <Panel><h2 className="text-lg font-bold">Hapus arsip</h2><p className="text-sm text-muted-foreground">Menghapus data arsip beserta dokumen dan bukti pembayaran secara permanen. Akun baru pengguna tidak terpengaruh.</p>
+    <Panel><h2 className="text-[22px] leading-7 font-display">Hapus arsip</h2><p className="text-sm text-muted-foreground">Menghapus data arsip beserta dokumen dan bukti pembayaran secara permanen. Akun baru pengguna tidak terpengaruh.</p>
       <Button variant="destructive" className="w-fit" onClick={() => setConfirm(true)}>Hapus Arsip Permanen</Button>
     </Panel>
     <ConfirmDialog open={confirm} onOpenChange={setConfirm} title="Hapus arsip secara permanen?" body="Seluruh isi arsip dan berkasnya akan dihapus. Tindakan ini tidak bisa dibatalkan." confirmLabel="Hapus Permanen" confirmDisabled={reason.trim().length < 5} onConfirm={async () => {

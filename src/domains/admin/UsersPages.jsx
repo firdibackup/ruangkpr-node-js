@@ -296,7 +296,7 @@ export function UserMortgagePage() {
             <PanelTitle sub={`Dari data yang diisi user, dihitung per ${dateLong(data.asOf)}.`}>Ringkasan</PanelTitle>
             <div className="flex flex-col gap-2">
               <span className="flex items-center gap-2 text-[13px] font-extrabold text-muted-foreground">Sisa pokok {(m.outstandingEstimated || m.outstandingProjected) && <EstimateTag />}</span>
-              <span className="text-[30px] font-extrabold tracking-[-0.6px] tabular">{rupiah(m.outstandingPrincipal)}</span>
+              <span className="text-[30px] font-display tabular">{rupiah(m.outstandingPrincipal)}</span>
               {d.paidRatio == null ? (
                 <span className="text-sm text-muted-foreground">Progres pelunasan belum diketahui.</span>
               ) : (

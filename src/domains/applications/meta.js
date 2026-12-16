@@ -100,7 +100,7 @@ const PRIMARY_STAGES = [
     eta: "± 3–7 hari",
   },
   {
-    label: "Proses Bank",
+    label: "Proses bank",
     statuses: ["bank_processing"],
     eta: "± 7–30 hari",
   },
@@ -110,23 +110,23 @@ const PRIMARY_STAGES = [
 ];
 const TAKEOVER_STAGES = [
   {
-    label: "Verifikasi Dokumen",
+    label: "Verifikasi dokumen",
     statuses: ["docs_verification", "additional_docs_requested"],
     eta: "± 3–7 hari",
   },
   {
-    label: "Proses Bank",
+    label: "Proses bank",
     statuses: ["bank_processing"],
     eta: "± 7–30 hari",
   },
   { label: "Appraisal", statuses: ["appraisal"], eta: "± 3–7 hari" },
   { label: "Disetujui", statuses: ["approved"], eta: "± 3–7 hari" },
   {
-    label: "Pelunasan KPR Lama",
+    label: "Pelunasan KPR lama",
     statuses: ["old_mortgage_settlement"],
     eta: "± 3–10 hari",
   },
-  { label: "Akad KPR Baru", statuses: ["akad"], eta: "± 3–5 hari" },
+  { label: "Akad KPR baru", statuses: ["akad"], eta: "± 3–5 hari" },
   { label: "Selesai", statuses: ["disbursed"], eta: "± 1–3 hari" },
 ];
 

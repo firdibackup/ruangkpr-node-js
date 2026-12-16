@@ -36,11 +36,11 @@ export function WizardProgress({ label, steps, current, reached = current, perce
   const filled = useTween(top - 1) // finished steps, animated; drives the bar (and the number without `percent`)
   const shownPercent = useTween(percent ?? 0)
   return (
-    <div className="flex flex-col gap-3.5 rounded-3xl border border-border bg-card px-5 py-4 sm:px-[22px] sm:py-[18px]">
+    <div className="flex flex-col gap-3.5 rounded-card border border-border bg-card px-5 py-4 sm:px-[22px] sm:py-[18px]">
       <div className="flex items-center gap-4">
         <span className="flex shrink-0 items-baseline text-primary" aria-hidden>
-          <span className="tabular min-w-[2ch] text-right text-[28px] leading-none font-extrabold tracking-[-0.03em]">{Math.round(percent == null ? (filled / steps.length) * 100 : shownPercent)}</span>
-          <span className="text-[15px] font-extrabold">%</span>
+          <span className="tabular min-w-[2ch] text-right text-[28px] leading-none font-display">{Math.round(percent == null ? (filled / steps.length) * 100 : shownPercent)}</span>
+          <span className="text-[15px] font-bold">%</span>
         </span>
         <span className="sr-only">{percent ?? stepPercent(top, steps.length)}% selesai.</span>
         <div className="flex min-w-0 flex-1 flex-col gap-1 border-l border-border pl-4">
@@ -66,7 +66,7 @@ export function WizardProgress({ label, steps, current, reached = current, perce
             <li key={s} className="flex min-w-0 flex-col gap-2" aria-current={state === 'current' ? 'step' : undefined}>
               {/* Current step reads as "you are here" even when revisited (fully filled): thicker bar
                   (negative margin keeps labels aligned) + primary label. */}
-              <span className={cn('relative overflow-hidden rounded-full', state === 'current' ? '-my-0.5 h-2.5' : 'h-1.5', state === 'current' && n === Math.floor(top) ? 'bg-step-current' : 'bg-border')}>
+              <span className={cn('relative overflow-hidden rounded-full', state === 'current' ? '-my-0.5 h-2.5' : 'h-1.5', state === 'current' && n === Math.floor(top) ? 'bg-cta' : 'bg-border')}>
                 <span className="absolute inset-y-0 left-0 rounded-full bg-primary" style={{ width: `${Math.min(1, Math.max(0, filled - i)) * 100}%` }} />
               </span>
               <span className={cn('hidden text-[11px] leading-tight md:block', state === 'current' ? 'font-extrabold text-primary' : state === 'done' ? 'font-semibold text-foreground' : 'font-semibold text-muted-foreground')}>
@@ -135,15 +135,18 @@ export function Timeline({ steps, label }) {
             <span
               className={cn(
                 'flex size-[22px] shrink-0 items-center justify-center rounded-full border-2 text-white',
-                s.state === 'done' && 'border-success-border bg-success-solid',
-                s.state === 'current' && 'border-primary bg-primary',
-                s.state === 'estimate' && 'border-warning-border bg-card',
+                s.state === 'done' && 'border-primary bg-primary',
+                s.state === 'current' && 'border-cta bg-cta',
+                s.state === 'rejected' && 'border-danger-solid bg-danger-solid',
+                s.state === 'estimate' && 'border-dashed border-input bg-card',
                 s.state === 'todo' && 'border-input bg-card',
               )}
             >
               {s.state === 'done' && <CheckIcon className="size-3" strokeWidth={3} aria-hidden />}
+              {s.state === 'rejected' && <XIcon className="size-3" strokeWidth={3} aria-hidden />}
+              {s.state === 'current' && <span className="size-2 rounded-full bg-primary" />}
             </span>
-            {i < steps.length - 1 && <span className={cn('min-h-5 w-0.5 flex-1', s.state === 'done' ? 'bg-success-solid' : 'bg-border')} />}
+            {i < steps.length - 1 && <span className={cn('min-h-5 w-0.5 flex-1', s.state === 'done' ? 'bg-primary' : 'bg-border')} />}
           </div>
           <div className="flex flex-1 justify-between gap-3 pb-3.5">
             <span className="flex flex-col gap-0.5">

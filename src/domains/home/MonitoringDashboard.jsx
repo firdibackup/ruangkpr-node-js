@@ -5,6 +5,7 @@ import {
   ArrowRightIcon,
   ChevronRightIcon,
   LandmarkIcon,
+  TrendingUpIcon,
   TriangleAlertIcon,
 } from "lucide-react";
 import { api } from "@/data/api";
@@ -27,8 +28,9 @@ import {
   Chip,
   Disclaimer,
   EstimateTag,
-  HeroCard,
+  MoreLink,
   Notice,
+  Panel,
   Spinner,
   SummaryRows,
 } from "@/components/shared/ui";
@@ -77,7 +79,7 @@ export function MonitoringDashboard({
     <div className="flex flex-col gap-5">
       {d.mode === "warning" && m.rateWarningDismissedMilestone !== d.milestone && (
         <section
-          className="grid grid-cols-1 gap-7 rounded-card border-2 border-warning-border bg-card p-6 shadow-card md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:p-7"
+          className="grid grid-cols-1 gap-7 rounded-card bg-card p-6 shadow-card md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] sm:p-7"
           aria-labelledby="warn-title"
         >
           <div className="flex min-w-0 flex-col gap-4">
@@ -86,16 +88,16 @@ export function MonitoringDashboard({
             </Chip>
             <h2
               id="warn-title"
-              className="text-2xl leading-8 font-extrabold text-pretty sm:text-[26px]"
+              className="text-[28px] leading-9 font-display text-pretty sm:text-[34px] sm:leading-[42px]"
             >
-              Fixed rate berakhir {daysLabel(d.daysUntilFixedEnd)}
+              Bunga tetap berakhir {daysLabel(d.daysUntilFixedEnd)}
             </h2>
             {fi ? (
               <SummaryRows
                 rows={[
                   { k: "Bunga saat ini", v: percentBps(m.currentRateBps) },
                   {
-                    k: "Estimasi floating",
+                    k: "Estimasi bunga mengambang",
                     v: percentBps(m.estimatedFloatingRateBps),
                     tone: "warn",
                     tag: <EstimateTag />,
@@ -117,27 +119,27 @@ export function MonitoringDashboard({
             ) : (
               <Notice
                 tone="warn"
-                title="Estimasi floating belum diisi"
+                title="Estimasi bunga mengambang belum diisi"
                 action={
                   <Link
                     to="/monitoring/setup/1?edit=home"
-                    className="text-[13px] font-bold text-primary underline"
+                    className="text-[13px] font-bold text-link underline"
                   >
-                    Lengkapi Data Bunga
+                    Lengkapi data bunga
                   </Link>
                 }
               >
-                Isi estimasi bunga floating agar kami bisa menghitung dampak ke
+                Isi estimasinya agar kami bisa menghitung dampak ke
                 cicilan kamu.
               </Notice>
             )}
             <Button className="w-fit" onClick={() => navigate("/my-kpr/rate")}>
-              Lihat Pilihan
+              Lihat perubahan bunga
               <ArrowRightIcon aria-hidden />
             </Button>
           </div>
-          <div className="flex flex-col gap-3 rounded-[18px] bg-muted p-[22px]">
-            <span className="text-[13px] font-extrabold text-muted-foreground">Opsi</span>
+          <div className="flex flex-col gap-3 rounded-xl bg-opp-mute p-5">
+            <span className="text-[15px] font-bold">Yang bisa kamu lakukan</span>
             {[
               {
                 label: "Tetap di bank sekarang",
@@ -169,7 +171,7 @@ export function MonitoringDashboard({
               </button>
             ))}
             <Disclaimer>
-              Bunga floating adalah estimasi dan dapat berubah mengikuti
+              Bunga mengambang di atas adalah estimasi dan bisa berubah mengikuti
               kebijakan bank.
             </Disclaimer>
           </div>
@@ -183,55 +185,34 @@ export function MonitoringDashboard({
           action={
             <Link
               to="/monitoring/setup/1?edit=home"
-              className="text-[13px] font-bold text-primary underline"
+              className="text-[13px] font-bold text-link underline"
             >
               Isi jenis bunga
             </Link>
           }
         >
-          Cek di aplikasi bank supaya kami bisa mengingatkan sebelum floating.
+          Cek di aplikasi bank supaya kami bisa mengingatkan sebelum bunganya berubah.
         </Notice>
       )}
 
       {/* Rate alerts stay pinned above the widgets the user arranges. */}
       {d.mode === "floating" && (
-        <HeroCard className="grid grid-cols-1 items-center gap-7 md:grid-cols-2">
-          <div className="flex flex-col gap-3.5">
-            <Chip tone="glass">Bunga floating aktif</Chip>
-            <h2 className="text-2xl leading-8 font-extrabold sm:text-[26px]">
-              KPR kamu sekarang menggunakan bunga floating
+        <Panel tone="soft" className="flex-row gap-3.5">
+          <TrendingUpIcon className="size-6 shrink-0 text-link" aria-hidden />
+          <div className="flex min-w-0 flex-col gap-0.5">
+            <h2 className="text-[17px] leading-6 font-bold">
+              Bunga mengambang aktif · {percentBps(d.rateBps)}
             </h2>
-            <Button
-              variant="inverse"
-              className="w-fit"
-              onClick={() => navigate("/explore")}
-            >
-              Bandingkan Pilihan
-            </Button>
+            <p className="text-sm leading-[21px] text-muted-foreground">
+              {d.previousPayment && d.payment !== d.previousPayment
+                ? `Cicilan ${d.payment > d.previousPayment ? "naik" : "turun"} ${rupiah(Math.abs(d.payment - d.previousPayment))} per bulan sejak bunga tetap berakhir.`
+                : "Bunga bisa berubah mengikuti kebijakan bank."}
+            </p>
+            <MoreLink to="/my-kpr/rate" className="-mb-2.5">
+              Lihat perubahan bunga
+            </MoreLink>
           </div>
-          <dl className="flex flex-col rounded-[18px] bg-white/12 px-5 py-2">
-            {[
-              ["Bunga saat ini", percentBps(d.rateBps)],
-              ["Cicilan saat ini", rupiah(d.payment)],
-              ...(d.previousPayment
-                ? [
-                    [
-                      "Perubahan dari fixed",
-                      `${signedRupiah(d.payment - d.previousPayment)}/bln`,
-                    ],
-                  ]
-                : []),
-            ].map(([k, v]) => (
-              <div
-                key={k}
-                className="flex justify-between gap-4 border-b border-white/15 py-3 text-sm last:border-b-0"
-              >
-                <dt className="text-white/80">{k}</dt>
-                <dd className="font-extrabold">{v}</dd>
-              </div>
-            ))}
-          </dl>
-        </HeroCard>
+        </Panel>
       )}
 
       <WidgetBoard
@@ -293,12 +274,12 @@ export function MonitoringDashboard({
         onOpenChange={setConfirmStay}
         destructive={false}
         title="Tetap di bank sekarang?"
-        body={`Peringatan ini disembunyikan dari Home. ${
+        body={`Peringatan ini disembunyikan dari Beranda. ${
           nextAt
-            ? `Kami tampilkan lagi saat fixed rate tinggal ${nextAt} hari (${dateShort(addDays(m.fixedUntil, -nextAt))}).`
-            : "Peringatan tidak muncul lagi sebelum fixed rate berakhir."
-        } Reminder pembayaran tetap berjalan.`}
-        confirmLabel="Ya, Sembunyikan"
+            ? `Kami tampilkan lagi saat bunga tetap tinggal ${nextAt} hari (${dateShort(addDays(m.fixedUntil, -nextAt))}).`
+            : "Peringatan tidak muncul lagi sebelum bunga tetap berakhir."
+        } Pengingat pembayaran tetap berjalan.`}
+        confirmLabel="Ya, sembunyikan"
         onConfirm={async () => {
           await api.mortgages.dismissRateWarning(m.id);
           onChanged();

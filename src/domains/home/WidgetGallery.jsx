@@ -54,13 +54,13 @@ export function WidgetGallery({
       >
         <TabsPrimitive.List
           aria-label="Kategori widget"
-          className="flex w-full max-w-full gap-1 self-start overflow-x-auto rounded-full border border-border bg-card p-1 sm:w-fit"
+          className="flex w-full max-w-full gap-1 self-start overflow-x-auto rounded-[14px] border border-border bg-card p-1 sm:w-fit"
         >
           {TABS.map((t) => (
             <TabsPrimitive.Trigger
               key={t.id}
               value={t.id}
-              className="h-11 shrink-0 rounded-full px-4 text-sm font-bold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 data-[state=active]:bg-primary data-[state=active]:text-white"
+              className="h-11 shrink-0 rounded-md px-4 text-sm font-bold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 data-[state=active]:bg-secondary data-[state=active]:text-primary"
             >
               {t.label}
             </TabsPrimitive.Trigger>

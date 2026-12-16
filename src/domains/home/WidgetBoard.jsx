@@ -33,8 +33,9 @@ import {
   GRID_MIN_WIDTH,
   MAX_H,
   NO_OPPORTUNITY_LAYOUT,
+  NO_PROPERTY_LAYOUT,
+  NO_SCHEDULE_LAYOUT,
   ROW_HEIGHT,
-  UNLOCKED_LAYOUT,
   WIDGET,
   addWidget,
   contentZoom,
@@ -63,7 +64,7 @@ const withLimits = (l) => ({
 const pick = ({ i, x, y, w, h }) => ({ i, x, y, w, h });
 
 // Home widgets the user can add, hide, move, and resize. Edits stay in a draft until "Simpan".
-// Edit mode is owned by the page, whose header holds the "Atur Dashboard" button.
+// Edit mode is owned by the page, whose header holds the "Atur dashboard" button.
 export function WidgetBoard({
   layout: initial,
   widgetProps,
@@ -80,13 +81,13 @@ export function WidgetBoard({
   const { width, containerRef, mounted } = useContainerWidth({
     measureBeforeMount: true,
   });
-  // Never customised (saved is null), the board follows the default for the user's data: Peluang and Health
-  // lead once both unlock. Saving the default stores null again, so a reset keeps following the data.
-  const fallback = ["opportunity", "health"].some((id) =>
-    widgetLock(id, widgetProps.m, widgetProps.d),
-  )
-    ? DEFAULT_LAYOUT
-    : UNLOCKED_LAYOUT;
+  // Never customised (saved is null), the board follows the default for the user's data. Saving the default stores
+  // null again, so a reset keeps following the data.
+  const fallback = widgetLock("balanceProjection", widgetProps.m, widgetProps.d)
+    ? NO_SCHEDULE_LAYOUT
+    : widgetProps.d.partialProperty
+      ? NO_PROPERTY_LAYOUT
+      : DEFAULT_LAYOUT;
   const current = saved ?? fallback;
   const layout = (editing && draft) || current;
   // Peluang leaves Home once its data says there is no potential; the default board then has its own arrangement.
@@ -101,9 +102,11 @@ export function WidgetBoard({
     !potential.topup;
   const shown = !noPotential
     ? layout
-    : saved
+    : saved || fallback === NO_SCHEDULE_LAYOUT
       ? removeWidget(layout, "opportunity")
       : NO_OPPORTUNITY_LAYOUT;
+  // A default board lists its items in phone order; one the user arranged follows what they see on the grid.
+  const phone = sameLayout(layout, fallback) ? shown : readingOrder(shown);
   const grid = width >= GRID_MIN_WIDTH;
   const dirty = editing && !sameLayout(layout, current);
 
@@ -150,9 +153,9 @@ export function WidgetBoard({
   return (
     <div className="flex flex-col gap-5">
       {editing && (
-        <div data-tour="arrange-panel" className="flex flex-col gap-3 rounded-card bg-card p-5 shadow-card lg:sticky lg:top-4 lg:z-20 lg:flex-row lg:items-center lg:gap-6">
+        <div data-tour="arrange-panel" className="flex flex-col gap-3 rounded-card border border-opp-mute-border bg-opp-mute p-5 lg:sticky lg:top-4 lg:z-20 lg:flex-row lg:items-center lg:gap-6">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <h2 className="text-base font-extrabold">Atur Dashboard</h2>
+            <h2 className="text-[22px] leading-7 font-display">Atur dashboard</h2>
             <p className="text-[13px] leading-5 text-muted-foreground">
               {grid
                 ? "Tarik ⠿ untuk memindah dan sudut kiri atas atau kanan bawah untuk mengubah ukuran, atau pakai menu ⋯."
@@ -176,19 +179,20 @@ export function WidgetBoard({
               size="sm"
               className="max-sm:px-3"
               disabled={sameLayout(layout, fallback)}
-              onClick={() => edit(fallback, "Susunan dikembalikan ke default.")}
+              onClick={() => edit(fallback, "Susunan awal dipulihkan.")}
             >
               <RotateCcwIcon aria-hidden />
               {/* One flex item, so the button gap doesn't split the label. */}
               <span>
-                Reset<span className="max-sm:hidden"> ke default</span>
+                <span className="max-sm:hidden">Pulihkan </span>
+                <span className="max-sm:capitalize">susunan</span> awal
               </span>
             </Button>
             <Button variant="neutral" size="sm" onClick={close}>
               Batal
             </Button>
             <Button size="sm" onClick={save} disabled={saving}>
-              {saving ? "Menyimpan…" : "Simpan"}
+              {saving ? "Menyimpan…" : "Simpan susunan"}
             </Button>
           </div>
         </div>
@@ -213,7 +217,7 @@ export function WidgetBoard({
                 </Button>
               }
             >
-              Tambahkan widget yang ingin kamu pantau di Home.
+              Tambahkan widget yang ingin kamu pantau di Beranda.
             </EmptyState>
           ) : grid ? (
             <GridLayout
@@ -244,9 +248,9 @@ export function WidgetBoard({
               ))}
             </GridLayout>
           ) : (
-            // ponytail: phones follow the grid's reading order and can only hide/add; add ↑↓ moves here if phone-only users need to reorder.
+            // ponytail: phones follow one fixed order and can only hide/add; add ↑↓ moves here if phone-only users need to reorder.
             <div className="flex flex-col gap-5">
-              {readingOrder(shown).map((l) => (
+              {phone.map((l) => (
                 <div
                   key={l.i}
                   data-tour={l.i}
@@ -308,13 +312,13 @@ function Widget({
         <WidgetBody id={id} widgetProps={widgetProps} />
       </div>
       {editing && (
-        <div className="pointer-events-none absolute inset-0 rounded-card outline-2 -outline-offset-2 outline-primary/40 outline-dashed">
+        <div className="pointer-events-none absolute inset-0 rounded-card outline-2 -outline-offset-2 outline-link/60 outline-dashed">
           <div className="pointer-events-auto absolute top-3 right-3 flex gap-1.5">
             {grid ? (
               <>
                 <span
                   data-tour="widget-move"
-                  className="widget-handle flex size-11 cursor-grab touch-none items-center justify-center rounded-xl border border-border bg-card text-muted-foreground shadow-card active:cursor-grabbing"
+                  className="widget-handle flex size-11 cursor-grab touch-none items-center justify-center rounded-md border border-border bg-card text-muted-foreground active:cursor-grabbing"
                   title={`Tarik untuk memindah ${title}`}
                 >
                   <GripVerticalIcon className="size-5" aria-hidden />
@@ -324,7 +328,6 @@ function Widget({
                     <Button
                       variant="neutral"
                       size="icon"
-                      className="shadow-card"
                       data-tour="widget-menu"
                       aria-label={`Atur ${title}`}
                     >
@@ -346,7 +349,6 @@ function Widget({
               <Button
                 variant="neutral"
                 size="icon"
-                className="shadow-card"
                 data-tour="widget-hide"
                 aria-label={`Sembunyikan ${title}`}
                 onClick={() =>

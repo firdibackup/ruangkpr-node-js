@@ -48,7 +48,7 @@ export function RemindersWidget({ m, d, clock }) {
   return (
     <Panel className="gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-extrabold">Pengingat Aktif</h2>
+        <h2 className="text-[22px] leading-7 font-display">Pengingat aktif</h2>
         <BellIcon className="size-5" aria-hidden />
       </div>
       {items.length ? (
@@ -90,7 +90,7 @@ export function RecentActivityWidget() {
   return (
     <Panel className="gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-extrabold">Aktivitas Terbaru</h2>
+        <h2 className="text-[22px] leading-7 font-display">Aktivitas terbaru</h2>
         {unread > 0 && <Chip tone="info">{unread} belum dibaca</Chip>}
       </div>
       {loading && !data ? (
@@ -143,7 +143,7 @@ export function ReadingWidget({ m, d }) {
   );
   return (
     <Panel className="gap-3">
-      <h2 className="text-lg font-extrabold">Bacaan Untukmu</h2>
+      <h2 className="text-[22px] leading-7 font-display">Bacaan untukmu</h2>
       {loading && !data ? (
         <Loading rows={2} />
       ) : error && !data ? (

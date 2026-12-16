@@ -9,9 +9,9 @@ export function KprSwitch({ current }) {
     { key: 'mortgage', to: '/my-kpr/overview', label: 'Pantau KPR', icon: ActivityIcon },
   ]
   return (
-    <nav aria-label="Bagian KPR Saya" className="flex w-fit gap-1 rounded-full border border-border bg-card p-1">
+    <nav aria-label="Bagian KPR Saya" className="flex w-fit gap-1 rounded-xl border border-border bg-card p-1">
       {items.map((i) => (
-        <NavLink key={i.key} to={i.to} aria-current={current === i.key ? 'page' : undefined} className={cn('flex h-10 items-center gap-2 rounded-full px-[18px] text-sm font-bold', current === i.key ? 'bg-primary text-white' : 'text-muted-foreground hover:bg-muted')}>
+        <NavLink key={i.key} to={i.to} aria-current={current === i.key ? 'page' : undefined} className={cn('flex h-11 items-center gap-2 rounded-lg px-5 text-sm font-bold', current === i.key ? 'bg-secondary text-primary' : 'text-muted-foreground hover:text-foreground')}>
           <i.icon className="size-4" aria-hidden />
           {i.label}
         </NavLink>

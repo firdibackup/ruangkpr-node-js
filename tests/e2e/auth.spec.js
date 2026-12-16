@@ -100,7 +100,7 @@ test('Google (mock) signs in, asks consent once, and lands on Home', async ({ pa
   await page.getByRole('button', { name: 'Lanjut dengan Google' }).click()
   await expect(page).toHaveURL(/\/welcome$/)
   await expect(page.getByLabel('Nama Lengkap')).toHaveValue('Firdi Audi')
-  await page.getByRole('button', { name: 'Mulai pakai Maxi' }).click({ force: true })
+  await page.getByRole('button', { name: 'Mulai pakai Mexi' }).click({ force: true })
   await expect(page.getByText('Setujui Syarat & Ketentuan untuk lanjut.')).toBeVisible()
   const opened = page.waitForEvent('popup')
   await page.getByRole('link', { name: /Baca Kebijakan Privasi/ }).click()
@@ -113,7 +113,7 @@ test('Google (mock) signs in, asks consent once, and lands on Home', async ({ pa
   await expect(page.getByRole('checkbox', { name: /menyetujui Syarat/ })).not.toBeChecked()
   await page.getByRole('checkbox', { name: /menyetujui Syarat/ }).check()
   await page.getByRole('checkbox', { name: /telah membaca Kebijakan Privasi/ }).check()
-  await page.getByRole('button', { name: 'Mulai pakai Maxi' }).click()
+  await page.getByRole('button', { name: 'Mulai pakai Mexi' }).click()
   await expect(page).toHaveURL(HOME)
 })
 

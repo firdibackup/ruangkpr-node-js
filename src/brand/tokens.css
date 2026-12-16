@@ -1,7 +1,7 @@
 /* Brand tokens: the only file with colour values. A clone edits this file, brand.js and public/brand/
    (see BRANDING.md). Components never use these names directly; they use the utilities from
    src/styles/globals.css (bg-primary, text-muted-foreground, rounded-card, …).
-   Source: Pencil "Color System · Teal / Aqua", with Maxi logo anchors (light theme). */
+   Source: the mexi.id redesign, variant 1 (cream canvas, ink, mint, teal); auth.css carries the same values. */
 
 :root {
   /* ── 1. Primitive palettes ── always replace. Eleven steps each:
@@ -9,74 +9,74 @@
      Names are roles, not hues, so another brand keeps the same names. */
   --palette-white: #ffffff;
 
-  /* Primary / Deep teal */
-  --palette-primary-50: #edfafb;
-  --palette-primary-100: #d3f0f2;
-  --palette-primary-200: #a6dee3;
-  --palette-primary-300: #70c3cd;
-  --palette-primary-400: #3ca0ae;
-  --palette-primary-500: #187f90;
-  --palette-primary-600: #0a5b6c;
-  --palette-primary-700: #074b58;
-  --palette-primary-800: #053f48;
-  --palette-primary-900: #03313a;
-  --palette-primary-950: #001d22;
+  /* Primary / Ink, its light end is the mint surface */
+  --palette-primary-50: #ddf6f0;
+  --palette-primary-100: #cbeee6;
+  --palette-primary-200: #b3dcd5;
+  --palette-primary-300: #84b5b5;
+  --palette-primary-400: #4a8a8f;
+  --palette-primary-500: #2a6c72;
+  --palette-primary-600: #0e5157;
+  --palette-primary-700: #08444a;
+  --palette-primary-800: #053b40;
+  --palette-primary-900: #003539;
+  --palette-primary-950: #012a2e;
 
   /* Secondary / Teal */
-  --palette-secondary-50: #edfcf8;
-  --palette-secondary-100: #d0f8ee;
-  --palette-secondary-200: #a3efdd;
-  --palette-secondary-300: #6be2c7;
-  --palette-secondary-400: #31d2b3;
-  --palette-secondary-500: #00c4a7;
-  --palette-secondary-600: #008575;
-  --palette-secondary-700: #006a60;
-  --palette-secondary-800: #06544e;
-  --palette-secondary-900: #08453f;
-  --palette-secondary-950: #022d2a;
+  --palette-secondary-50: #ecf8f4;
+  --palette-secondary-100: #d5f0e8;
+  --palette-secondary-200: #b6e5d9;
+  --palette-secondary-300: #7fd6c4;
+  --palette-secondary-400: #3fcbb5;
+  --palette-secondary-500: #00c2a8;
+  --palette-secondary-600: #008f78;
+  --palette-secondary-700: #00755f;
+  --palette-secondary-800: #005f4e;
+  --palette-secondary-900: #004a3d;
+  --palette-secondary-950: #01302a;
 
-  /* Accent / Electric aqua */
-  --palette-accent-50: #ecfffd;
-  --palette-accent-100: #cffffa;
-  --palette-accent-200: #a0fff6;
-  --palette-accent-300: #62fff2;
-  --palette-accent-400: #00fbf0;
-  --palette-accent-500: #00d8cf;
-  --palette-accent-600: #00aaa5;
-  --palette-accent-700: #008480;
-  --palette-accent-800: #086865;
-  --palette-accent-900: #0b5553;
-  --palette-accent-950: #003a39;
+  /* Accent / Teal of the main action */
+  --palette-accent-50: #e6faf6;
+  --palette-accent-100: #c5f4ea;
+  --palette-accent-200: #93e8d8;
+  --palette-accent-300: #4fd8c3;
+  --palette-accent-400: #00c2a8;
+  --palette-accent-500: #00b39b;
+  --palette-accent-600: #00ab94;
+  --palette-accent-700: #007a68;
+  --palette-accent-800: #00604f;
+  --palette-accent-900: #004c40;
+  --palette-accent-950: #003029;
 
-  /* Neutral / Soft sage */
-  --palette-neutral-50: #f7f8f6;
-  --palette-neutral-100: #eef1ed;
-  --palette-neutral-200: #dee4df;
-  --palette-neutral-300: #c4cec7;
-  --palette-neutral-400: #97a69e;
-  --palette-neutral-500: #718279;
-  --palette-neutral-600: #56675f;
-  --palette-neutral-700: #425149;
-  --palette-neutral-800: #303f38;
-  --palette-neutral-900: #1d2c25;
-  --palette-neutral-950: #101c17;
+  /* Neutral / Cream to ink */
+  --palette-neutral-50: #fcf9f2;
+  --palette-neutral-100: #f7f3ea;
+  --palette-neutral-200: #e2e3da;
+  --palette-neutral-300: #c9cfc6;
+  --palette-neutral-400: #9aa8a3;
+  --palette-neutral-500: #7b8c8a;
+  --palette-neutral-600: #4d6265;
+  --palette-neutral-700: #35494c;
+  --palette-neutral-800: #1c3f43;
+  --palette-neutral-900: #003539;
+  --palette-neutral-950: #012a2e;
 
   /* Success / Botanical green */
-  --palette-success-50: #effaf3;
-  --palette-success-100: #d9f2e2;
-  --palette-success-200: #b6e5c8;
+  --palette-success-50: #ddf6f0;
+  --palette-success-100: #c9eddd;
+  --palette-success-200: #ade2c6;
   --palette-success-300: #83d1a1;
   --palette-success-400: #4bb779;
   --palette-success-500: #29975a;
   --palette-success-600: #1d7946;
-  --palette-success-700: #1b603b;
+  --palette-success-700: #0f5f45;
   --palette-success-800: #194d32;
   --palette-success-900: #163f2b;
   --palette-success-950: #092319;
 
   /* Danger / Warm coral (the guideline's "Error") */
-  --palette-danger-50: #fff2f1;
-  --palette-danger-100: #ffe1de;
+  --palette-danger-50: #faeae5;
+  --palette-danger-100: #fbdad3;
   --palette-danger-200: #ffc6c0;
   --palette-danger-300: #ffa098;
   --palette-danger-400: #f97268;
@@ -88,9 +88,9 @@
   --palette-danger-950: #3d1010;
 
   /* Warning / Golden amber */
-  --palette-warning-50: #fffaeb;
-  --palette-warning-100: #fff1c6;
-  --palette-warning-200: #ffe28a;
+  --palette-warning-50: #fdf0cf;
+  --palette-warning-100: #fde7b0;
+  --palette-warning-200: #ffdc85;
   --palette-warning-300: #ffd04d;
   --palette-warning-400: #ffbf00;
   --palette-warning-500: #d99a00;
@@ -147,10 +147,10 @@
   --secondary: var(--palette-primary-50); /* soft button, chips, selected rows */
   --secondary-foreground: var(--palette-primary-900);
   --secondary-hover: var(--palette-primary-100);
-  --accent: var(--palette-primary-50); /* shadcn's subtle hover surface (menus), not the aqua accent */
+  --accent: var(--palette-primary-50); /* shadcn's subtle hover surface (menus), not the teal accent */
   --accent-foreground: var(--palette-primary-900);
-  --cta: var(--palette-accent-400); /* action/accent: CTA on dark surfaces only */
-  --cta-foreground: var(--palette-primary-900); /* action/on-accent: never white on aqua */
+  --cta: var(--palette-accent-400); /* action/accent: the main button */
+  --cta-foreground: var(--palette-primary-900); /* action/on-accent: never white on teal */
   --cta-hover: var(--palette-accent-500);
   --cta-pressed: var(--palette-accent-600);
   --link: var(--palette-secondary-700); /* action/link */
@@ -158,8 +158,8 @@
   --ring: var(--palette-accent-700); /* focus/ring */
   --selection: var(--palette-secondary-100);
   --selection-foreground: var(--palette-primary-900);
-  --disabled: var(--palette-neutral-100);
-  --disabled-foreground: var(--palette-neutral-500);
+  --disabled: var(--palette-primary-100);
+  --disabled-foreground: var(--palette-neutral-600);
   --step-current: var(--palette-primary-400); /* current step dot in progress trackers */
 
   /* Status: text = 700 on bg = 50, border = 600, solid = 600 with white text (warning 700).
@@ -182,22 +182,22 @@
   --info-border: var(--palette-info-600);
   --info-solid: var(--palette-info-600);
 
-  /* Hero banner gradient (white text sits on it) */
-  --hero-from: var(--palette-primary-950);
-  --hero-to: var(--palette-primary-700);
+  /* Hero panels (white text sits on them). Flat ink; another brand may set two steps for a gradient. */
+  --hero-from: var(--palette-primary-900);
+  --hero-to: var(--palette-primary-900);
 
   /* Opportunity tile ("potensi hemat"): kept apart from success green. White text sits on it; the centre
      glow over --opp must leave ≥ 4.5:1. */
-  --opp: var(--palette-secondary-700);
-  --opp-dark: var(--palette-secondary-800);
+  --opp: var(--palette-secondary-800);
+  --opp-dark: var(--palette-secondary-900);
   --opp-mute: var(--palette-secondary-50);
   --opp-mute-border: var(--palette-secondary-200);
 
   /* Charts (Recharts reads these from SVG attributes). Series that sit side by side must stay apart for
      colour-blind readers: principal ↔ interest/step, principal ↔ warn ↔ step, ok ↔ warn ↔ bad (status series
      always carry an icon and a label). Warn is one step lighter than the other status series for that reason. */
-  --chart-principal: var(--palette-accent-600);
-  --chart-interest: var(--palette-info-600);
+  --chart-principal: var(--palette-secondary-700);
+  --chart-interest: var(--palette-accent-400);
   --chart-step: var(--palette-info-600);
   --chart-ok: var(--palette-success-600);
   --chart-warn: var(--palette-warning-500);
@@ -205,15 +205,15 @@
   --chart-bad: var(--palette-danger-600);
   --chart-track: var(--palette-neutral-100);
 
-  /* Elevation, tinted by the darkest primary */
-  --card-shadow: 0 6px 24px color-mix(in srgb, var(--palette-primary-950) 8%, transparent);
-  --card-shadow-hover: 0 10px 30px color-mix(in srgb, var(--palette-primary-950) 12%, transparent);
-  --pop-shadow: 0 24px 60px color-mix(in srgb, var(--palette-primary-950) 25%, transparent);
-  --opp-shadow: 0 6px 20px color-mix(in srgb, var(--opp) 25%, transparent);
-  --opp-shadow-hover: 0 10px 28px color-mix(in srgb, var(--opp) 35%, transparent);
+  /* Elevation: cards are flat with a hairline outline; only floating layers cast a shadow. */
+  --card-shadow: 0 0 0 1px var(--border);
+  --card-shadow-hover: 0 0 0 1px var(--border-strong);
+  --pop-shadow: 0 16px 40px color-mix(in srgb, var(--palette-primary-950) 18%, transparent);
+  --opp-shadow: 0 0 0 1px var(--border);
+  --opp-shadow-hover: 0 0 0 1px var(--border-strong);
 
   /* ── 3. Typography & shape ── the font must also be loaded by brand.fontsUrl, with weights 400–800. */
-  --body-font: "Plus Jakarta Sans", system-ui, sans-serif;
-  --heading-font: var(--body-font);
-  --card-radius: 24px;
+  --body-font: "DM Sans", system-ui, sans-serif;
+  --heading-font: "Newsreader", Georgia, serif;
+  --card-radius: 20px;
 }

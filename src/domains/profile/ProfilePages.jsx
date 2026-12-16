@@ -1,7 +1,8 @@
 import { useCallback, useState } from 'react'
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { BellIcon, BriefcaseIcon, HeadsetIcon, KeyRoundIcon, LogOutIcon, PencilIcon, ShieldCheckIcon, Trash2Icon, UserIcon } from 'lucide-react'
+import { CalendarDaysIcon, CheckIcon, ChevronRightIcon, KeyRoundIcon, LifeBuoyIcon, LogOutIcon, PencilIcon, ShieldCheckIcon, SlidersHorizontalIcon } from 'lucide-react'
+import { addDays } from '@/calculations/dates'
 import { api } from '@/data/api'
 import { useForm, useResource } from '@/lib/hooks'
 import { GENDERS, MARITAL, OCCUPATIONS, dateLong, initials, labelOf, maskNik, rupiah, toMoney } from '@/lib/format'
@@ -10,10 +11,11 @@ import { LogoutDialog, PageHeader } from '@/components/layout/AppShell'
 import { CheckboxField, DateField, ErrorSummary, FormGrid, MoneyField, NumberField, RadioCards, SelectField, TextAreaField, TextField } from '@/components/shared/fields'
 import { ConfirmDialog, ContactCsDialog, FormDialog, UnsavedChangesGuard } from '@/components/shared/dialogs'
 import { WizardProgress } from '@/components/shared/progress'
-import { Disclaimer, ErrorPanel, IconBox, Notice, Panel, PageSkeleton, Spinner, SummaryRows } from '@/components/shared/ui'
+import { Chip, Disclaimer, ErrorPanel, MoreLink, Notice, Panel, PanelTitle, PageSkeleton, Spinner, SummaryRows } from '@/components/shared/ui'
 import { useSession } from '@/domains/session/SessionProvider'
 import { IN_PROCESS } from '@/domains/home/selectHomeState'
 import { ReminderSettingsForm, reminderSummary } from '@/domains/mortgages/ReminderSettingsForm'
+import { deriveMortgage } from '@/domains/mortgages/derive'
 import { filledOnly, validateReminders } from '@/domains/mortgages/validation'
 import { validateEmploymentBasic } from '@/domains/optimize/validation'
 import { profileFormValues, validatePersonal } from '@/domains/applications/validation'
@@ -33,45 +35,43 @@ export function ProfilePage() {
   const p = snap.profile ?? {}
   const f = snap.finance ?? {}
   const m = snap.mortgages.find((x) => x.status === 'active')
-  const r = m ? reminderSummary(m.reminders, m.currentRateType === 'fixed' && m.fixedUntil > snap.clock) : null
+  const isFixed = m?.currentRateType === 'fixed' && m.fixedUntil > snap.clock
+  const r = m ? reminderSummary(m.reminders, isFixed) : null
   const incomplete = !p.nik || !p.birthDate || !p.occupation
   // Same rule as auth.deleteAccount: an application at the bank can't lose its account.
   const inProcess = snap.applications.find((a) => IN_PROCESS.includes(a.status))
 
   return (
     <>
-      <PageHeader title="Profile" subtitle="Akun dan data pribadi kamu." />
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-2">
+      <PageHeader title="Profil" subtitle="Kelola data akun dan pengingat KPR kamu." />
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <Panel className="gap-1.5 sm:p-7">
-            <div className="mb-2.5 flex items-center gap-3.5">
-              <span className="flex size-14 items-center justify-center rounded-full bg-primary text-[22px] font-extrabold text-white" aria-hidden>
+          <Panel className="gap-3 sm:p-7">
+            <div className="flex items-center gap-4">
+              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-secondary text-xl font-bold text-primary" aria-hidden>
                 {initials(snap.user?.name)}
               </span>
-              <div className="flex flex-col gap-0.5">
-                <h2 className="text-lg font-extrabold">{p.fullName || snap.user?.name}</h2>
-                <span className="text-[13px] text-muted-foreground">Akun terverifikasi</span>
+              <div className="flex min-w-0 flex-col gap-1.5">
+                <h2 className="text-[28px] leading-8 font-display [overflow-wrap:anywhere]">{p.fullName || snap.user?.name}</h2>
+                <Chip>Terverifikasi</Chip>
               </div>
             </div>
             <SummaryRows
               rows={[
-                { k: 'No. HP', v: p.phone || 'Belum diisi', tone: p.phone ? undefined : 'mute' },
-                { k: 'Email', v: p.email || 'Belum diisi', tone: p.email ? undefined : 'mute' },
+                { k: 'Email', v: <span className="[overflow-wrap:anywhere]">{p.email || 'Belum diisi'}</span>, tone: p.email ? undefined : 'mute' },
+                { k: 'Nomor ponsel', v: p.phone || 'Belum diisi', tone: p.phone ? undefined : 'mute' },
                 { k: 'NIK', v: p.nik ? maskNik(p.nik) : 'Belum diisi' },
                 { k: 'Tanggal lahir', v: p.birthDate ? dateLong(p.birthDate) : 'Belum diisi', tone: p.birthDate ? undefined : 'mute' },
                 { k: 'Status', v: p.maritalStatus ? labelOf(MARITAL, p.maritalStatus) : 'Belum diisi' },
               ]}
             />
-            <Button variant="outline" size="md" className="mt-3 w-fit" onClick={() => navigate('/profile/edit')}>
+            <Button variant="outline" size="md" className="mt-1 w-fit gap-6" onClick={() => navigate('/profile/edit')}>
+              {incomplete ? 'Lengkapi profil' : 'Edit profil'}
               <PencilIcon aria-hidden />
-              {incomplete ? 'Lengkapi Profil' : 'Edit Profil'}
             </Button>
           </Panel>
-          <Panel className="gap-1.5 sm:p-7">
-            <div className="mb-1.5 flex items-center gap-3">
-              <IconBox icon={BriefcaseIcon} />
-              <h2 className="text-[17px] font-extrabold">Pekerjaan & penghasilan</h2>
-            </div>
+          <Panel className="gap-3 sm:p-7">
+            <PanelTitle>Pekerjaan dan penghasilan</PanelTitle>
             <SummaryRows
               rows={[
                 { k: 'Pekerjaan', v: p.occupation ? labelOf(OCCUPATIONS, p.occupation) : 'Belum diisi' },
@@ -79,82 +79,72 @@ export function ProfilePage() {
                 { k: 'Penghasilan bulanan', v: f.monthlyIncome ? rupiah(f.monthlyIncome) : 'Belum diisi', tone: f.monthlyIncome ? undefined : 'mute' },
               ]}
             />
-            <Button variant="outline" size="md" className="mt-3 w-fit" onClick={() => navigate('/profile/edit', { state: { step: 2 } })}>
+            <Button variant="outline" size="md" className="mt-1 w-fit gap-6" onClick={() => navigate('/profile/edit', { state: { step: 2 } })}>
+              {f.monthlyIncome ? 'Edit penghasilan' : 'Isi penghasilan'}
               <PencilIcon aria-hidden />
-              {f.monthlyIncome ? 'Edit Penghasilan' : 'Isi Penghasilan'}
             </Button>
-            <Disclaimer className="pt-2">Mengubah profil tidak mengubah data pengajuan yang sudah dikirim ke bank.</Disclaimer>
+            <Disclaimer>Mengubah profil tidak mengubah data pengajuan yang sudah dikirim ke bank.</Disclaimer>
           </Panel>
         </div>
         <div className="flex min-w-0 flex-col gap-5">
-          <Panel className="gap-1.5 sm:p-7">
-            <div className="mb-1.5 flex items-center gap-3">
-              <IconBox icon={BellIcon} />
-              <h2 className="text-[17px] font-extrabold">Pengaturan Reminder</h2>
-            </div>
+          <Panel tone="soft" className="gap-3">
+            <PanelTitle>Pengingat</PanelTitle>
             {m ? (
               <>
-                <SummaryRows
-                  rows={[
-                    { k: 'Pembayaran', v: r.pay },
-                    { k: 'Fixed', v: r.fixed },
-                    { k: 'Kanal', v: r.ch },
-                  ]}
-                />
-                <Button variant="outline" size="md" className="mt-3 w-fit" onClick={() => navigate('/profile/reminders')}>
-                  Ubah Pengaturan
+                <div className="flex flex-col gap-1 text-sm leading-[22px]">
+                  <span className="font-bold">Cicilan · {r.pay}</span>
+                  {isFixed && <span className="font-bold">Bunga tetap berakhir · {r.fixed}</span>}
+                  <span className="text-muted-foreground">{r.ch}</span>
+                </div>
+                <Button variant="outline" size="md" className="mt-2 w-fit gap-6" onClick={() => navigate('/profile/reminders')}>
+                  Ubah pengaturan
+                  <SlidersHorizontalIcon aria-hidden />
                 </Button>
               </>
             ) : (
-              <p className="text-sm text-muted-foreground">Reminder aktif setelah kamu menambahkan KPR untuk dipantau.</p>
+              <p className="text-sm leading-[21px] text-muted-foreground">Pengingat aktif setelah kamu menambahkan KPR untuk dipantau.</p>
             )}
           </Panel>
-          <Panel className="gap-2.5 sm:p-7">
-            <div className="flex items-center gap-3">
-              <IconBox icon={HeadsetIcon} />
-              <h2 className="text-[17px] font-extrabold">Bantuan</h2>
-            </div>
-            <p className="text-sm leading-[21px] text-muted-foreground">Tanya soal KPR atau pengajuan kamu lewat WhatsApp, atau jadwalkan konsultasi live dengan tim {brand.name}.</p>
-            <Button variant="outline" size="md" className="mt-1 w-fit" onClick={() => setCs(true)}>
-              <HeadsetIcon aria-hidden />
-              Hubungi CS
-            </Button>
-          </Panel>
-          <Panel className="gap-2.5 sm:p-7">
-            <div className="flex items-center gap-3">
-              <IconBox icon={ShieldCheckIcon} />
-              <h2 className="text-[17px] font-extrabold">Privasi & persetujuan</h2>
-            </div>
-            <p className="text-sm leading-[21px] text-muted-foreground">Data kamu tidak dikirim ke bank tanpa persetujuan dan klik Submit. {brand.name} tidak pernah meminta password, PIN, atau OTP perbankan.</p>
-            {(p.consents ?? []).map((c) => (
-              <span key={c.type} className="text-[13px] text-muted-foreground">
-                {c.type === 'terms' ? 'Syarat & Ketentuan' : 'Kebijakan Privasi'} v{c.version} · disetujui {dateLong(c.acceptedAt)}
-              </span>
-            ))}
-            <div className="mt-2 flex flex-wrap gap-2.5">
-              <Button variant="neutral" size="md" className="w-fit" onClick={() => navigate('/profile/password')}>
-                <KeyRoundIcon aria-hidden />
-                Ubah Password
-              </Button>
-              <Button variant="neutral" size="md" className="w-fit text-danger" onClick={() => setConfirm(true)}>
-                <LogOutIcon aria-hidden />
-                Keluar
-              </Button>
-              <Button
-                variant="destructive-soft"
-                size="md"
-                className="w-fit"
-                onClick={() => {
-                  setAgreed(false)
-                  setDel(true)
-                }}
-              >
-                <Trash2Icon aria-hidden />
-                Hapus Akun
-              </Button>
+          <Panel className="gap-2">
+            <PanelTitle>Akun dan bantuan</PanelTitle>
+            <div className="flex flex-col divide-y divide-border">
+              <AccountRow icon={LifeBuoyIcon} label="Hubungi CS" onClick={() => setCs(true)} />
+              <AccountRow icon={KeyRoundIcon} label="Ubah password" onClick={() => navigate('/profile/password')} />
+              <div className="flex gap-3 pt-4 text-sm">
+                <ShieldCheckIcon className="mt-0.5 size-[18px] shrink-0 text-link" aria-hidden />
+                <div className="flex flex-col gap-1.5">
+                  <h3 className="font-bold">Privasi dan persetujuan</h3>
+                  <p className="text-[13px] leading-5 text-muted-foreground">Data kamu tidak dikirim ke bank tanpa persetujuanmu. {brand.name} tidak pernah meminta password, PIN, atau OTP perbankan.</p>
+                  {(p.consents ?? []).map((c) => (
+                    <span key={c.type} className="text-[13px] text-muted-foreground">
+                      {c.type === 'terms' ? 'Syarat & Ketentuan' : 'Kebijakan Privasi'} v{c.version} · disetujui {dateLong(c.acceptedAt)}
+                    </span>
+                  ))}
+                </div>
+              </div>
             </div>
           </Panel>
         </div>
+        <Panel className="sm:p-7 lg:col-span-2">
+          <PanelTitle>Pengelolaan akun</PanelTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" size="md" className="gap-6" onClick={() => setConfirm(true)}>
+              Keluar
+              <LogOutIcon aria-hidden />
+            </Button>
+            <Button
+              variant="ghost"
+              size="md"
+              className="text-danger hover:bg-danger-bg"
+              onClick={() => {
+                setAgreed(false)
+                setDel(true)
+              }}
+            >
+              Hapus akun
+            </Button>
+          </div>
+        </Panel>
       </div>
       <LogoutDialog open={confirm} onOpenChange={setConfirm} />
       <ContactCsDialog
@@ -172,7 +162,7 @@ export function ProfilePage() {
           destructive={false}
           title="Akun belum bisa dihapus"
           body="Masih ada pengajuan yang sedang diproses bank. Batalkan atau tunggu sampai selesai sebelum menghapus akun."
-          confirmLabel="Lihat Pengajuan"
+          confirmLabel="Lihat pengajuan"
           onConfirm={() => navigate('/my-kpr/application')}
         />
       ) : (
@@ -181,7 +171,7 @@ export function ProfilePage() {
           onOpenChange={setDel}
           title={`Hapus akun ${brand.name}?`}
           body={`Akun dan aksesmu di ${brand.name} akan dihapus. Jika mendaftar kembali, kamu perlu mengisi data dan mengunggah dokumen dari awal:`}
-          confirmLabel="Hapus Akun"
+          confirmLabel="Hapus akun"
           confirmDisabled={!agreed}
           onConfirm={async () => {
             await api.auth.deleteAccount()
@@ -193,9 +183,9 @@ export function ProfilePage() {
         >
           <ul className="-mt-2 list-disc pl-5 text-sm leading-[21px] text-muted-foreground">
             <li>Profil, data pribadi & penghasilan</li>
-            <li>KPR yang dipantau & pengaturan reminder</li>
+            <li>KPR yang dipantau & pengaturan pengingat</li>
             <li>Draft pengajuan & hasil simulasi</li>
-            <li>Riwayat di Activity</li>
+            <li>Riwayat di Aktivitas</li>
           </ul>
           <Disclaimer>Riwayat data dan dokumen tetap disimpan sebagai arsip internal tanpa batas waktu sampai dihapus oleh admin. Arsip tidak dikembalikan ke akun baru. Pengajuan yang sudah dikirim ke bank tetap mengikuti ketentuan bank.</Disclaimer>
           <CheckboxField label="Saya mengerti akun dihapus dan riwayat tetap diarsipkan." name="deleteConsent" checked={agreed} onChange={setAgreed} />
@@ -205,13 +195,23 @@ export function ProfilePage() {
   )
 }
 
+function AccountRow({ icon: Icon, label, onClick }) {
+  return (
+    <button type="button" onClick={onClick} className="flex min-h-12 items-center gap-3 text-left text-sm font-bold hover:text-link">
+      <Icon className="size-[18px] shrink-0 text-link" aria-hidden />
+      <span className="flex-1">{label}</span>
+      <ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+    </button>
+  )
+}
+
 export function ProfileEditPage() {
   const { data: snap, error, reload } = useResource(() => api.dashboard.getSnapshot())
   if (!snap) return error ? <ErrorPanel onRetry={reload} /> : <PageSkeleton />
   return <ProfileForm snap={snap} />
 }
 
-const PROFILE_STEPS = ['Data pribadi', 'Pekerjaan & penghasilan']
+const PROFILE_STEPS = ['Data pribadi', 'Pekerjaan dan penghasilan']
 
 function ProfileForm({ snap }) {
   const navigate = useNavigate()
@@ -220,7 +220,7 @@ function ProfileForm({ snap }) {
   const f = snap.finance ?? {}
   const validate = useCallback((v) => ({ ...validatePersonal(v, { today: snap.clock }), ...validateEmploymentBasic(v) }), [snap.clock])
   const form = useForm(profileFormValues(p, f), validate)
-  // "Edit Penghasilan" opens step 2 directly, unless step 1 still has gaps that would block Simpan there.
+  // "Edit penghasilan" opens step 2 directly, unless step 1 still has gaps that would block Simpan there.
   const [step, setStep] = useState(() => (location.state?.step === 2 && !Object.keys(validatePersonal(form.values, { today: snap.clock })).length ? 2 : 1))
   const [saving, setSaving] = useState(false)
   const [apiError, setApiError] = useState('')
@@ -264,25 +264,19 @@ function ProfileForm({ snap }) {
       <PageHeader title="Edit profil" subtitle="Dipakai untuk mengisi otomatis pengajuan berikutnya." back="/profile" />
       <form onSubmit={step === 1 ? next : onSubmit} noValidate className="flex max-w-[860px] flex-col gap-5">
         <UnsavedChangesGuard when={form.dirty && !saving} />
-        <WizardProgress label={`Langkah ${step} dari 2 · ${PROFILE_STEPS[step - 1]}`} steps={PROFILE_STEPS} current={step} savedLabel="Tersimpan setelah klik Simpan Profil" />
+        <WizardProgress label={`Langkah ${step} dari 2 · ${PROFILE_STEPS[step - 1]}`} steps={PROFILE_STEPS} current={step} savedLabel="Tersimpan setelah klik Simpan profil" />
         <ErrorSummary show={form.showSummary} count={Object.keys(form.errors).length} />
         {step === 1 ? (
           <>
-            <Notice tone="info">Perubahan tidak memengaruhi snapshot pengajuan yang sudah dikirim. Email login belum bisa diubah pada versi ini.</Notice>
+            <Notice tone="info">Perubahan tidak memengaruhi pengajuan yang sudah dikirim. Email login belum bisa diubah.</Notice>
             <Panel className="gap-5 sm:p-7">
-              <div className="flex items-center gap-3">
-                <IconBox icon={UserIcon} />
-                <h2 className="text-lg font-extrabold">Data pribadi</h2>
-              </div>
+              <PanelTitle>Data pribadi</PanelTitle>
               <PersonalFields form={form} clock={snap.clock} />
             </Panel>
           </>
         ) : (
           <Panel className="gap-5 sm:p-7">
-            <div className="flex items-center gap-3">
-              <IconBox icon={BriefcaseIcon} />
-              <h2 className="text-lg font-extrabold">Pekerjaan & penghasilan</h2>
-            </div>
+            <PanelTitle>Pekerjaan dan penghasilan</PanelTitle>
             <FormGrid>
               <JobFields form={form} />
               <IncomeFields form={form} />
@@ -302,7 +296,7 @@ function ProfileForm({ snap }) {
           )}
           <Button type="submit" disabled={saving} aria-busy={saving}>
             {saving && <Spinner />}
-            {step === 1 ? 'Lanjut' : 'Simpan Profil'}
+            {step === 1 ? 'Lanjut' : 'Simpan profil'}
           </Button>
         </div>
       </form>
@@ -398,7 +392,7 @@ export function IncomeDialog({ finance, onClose, onSaved }) {
         {error && <Notice tone="bad" role="alert">{error}</Notice>}
         <Button type="submit" disabled={saving} aria-busy={saving}>
           {saving && <Spinner />}
-          {saving ? 'Menyimpan…' : 'Simpan Penghasilan'}
+          {saving ? 'Menyimpan…' : 'Simpan penghasilan'}
         </Button>
       </form>
     </FormDialog>
@@ -421,6 +415,8 @@ function ReminderEditor({ m, clock }) {
   const [saving, setSaving] = useState(false)
   const [apiError, setApiError] = useState('')
   const errors = validateReminders(value)
+  const due = deriveMortgage(m, clock).nextDue
+  const next = [...value.payment].sort((a, b) => b - a).map((n) => ({ n, date: addDays(due, -n) })).find((x) => x.date >= clock)
   const save = async (e) => {
     e.preventDefault()
     setTried(true)
@@ -429,7 +425,7 @@ function ReminderEditor({ m, clock }) {
     setApiError('')
     try {
       await api.mortgages.update(m.id, { reminders: value })
-      toast('Pengaturan reminder tersimpan.')
+      toast('Pengaturan pengingat tersimpan.')
       navigate('/profile')
     } catch (err) {
       setApiError(err.message)
@@ -438,25 +434,30 @@ function ReminderEditor({ m, clock }) {
   }
   return (
     <>
-      <PageHeader title="Pengaturan reminder" subtitle={`${m.bankName} · jatuh tempo tanggal ${m.dueDay}`} back="/profile" />
-      <form onSubmit={save} className="flex max-w-[760px] flex-col gap-5">
-        <Panel className="sm:p-7">
-          <ReminderSettingsForm value={value} onChange={setValue} dueDay={m.dueDay} isFixed={isFixed} fixedUntil={m.fixedUntil} errors={tried ? errors : {}} />
-        </Panel>
-        <Notice tone="muted">Jika izin notifikasi perangkat ditolak, reminder email tetap aktif dan semua reminder tetap tercatat di Activity.</Notice>
+      <PageHeader title="Pengaturan pengingat" subtitle={`${m.bankName} · jatuh tempo tanggal ${m.dueDay}`} back="/profile" />
+      <form onSubmit={save} className="flex flex-col gap-5">
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+          <Panel className="sm:p-7">
+            <ReminderSettingsForm value={value} onChange={setValue} dueDay={m.dueDay} isFixed={isFixed} fixedUntil={m.fixedUntil} errors={tried ? errors : {}} />
+          </Panel>
+          <Panel tone="mint" className="gap-3">
+            <CalendarDaysIcon className="size-6" aria-hidden />
+            <PanelTitle>Pengingat berikutnya</PanelTitle>
+            <p className="text-sm font-bold">{next ? `${dateLong(next.date)} · ${next.n ? `H-${next.n}` : 'Hari-H'}` : value.payment.length ? 'Mulai lagi untuk cicilan bulan berikutnya.' : 'Pilih minimal satu hari.'}</p>
+            <MoreLink to="/activity">Buka aktivitas</MoreLink>
+          </Panel>
+        </div>
         {apiError && <Notice tone="bad" role="alert">{apiError} Pilihan kamu tetap tersimpan di halaman ini.</Notice>}
-        <div className="flex justify-between gap-3">
-          <Button variant="neutral" onClick={() => navigate('/profile')}>
+        <div className="flex flex-wrap gap-3">
+          <Button variant="outline" onClick={() => navigate('/profile')}>
             Batal
           </Button>
-          <Button type="submit" disabled={saving} aria-busy={saving}>
+          <Button type="submit" className="gap-4" disabled={saving} aria-busy={saving}>
             {saving && <Spinner />}
-            Simpan
+            Simpan pengaturan
+            <CheckIcon aria-hidden />
           </Button>
         </div>
-        <Link to="/activity" className="text-[13px] font-bold text-primary underline">
-          Lihat riwayat reminder di Activity
-        </Link>
       </form>
     </>
   )

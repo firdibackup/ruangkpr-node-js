@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { EVENTS, Joyride } from 'react-joyride'
-import { CircleHelpIcon } from 'lucide-react'
+import { BookOpenIcon } from 'lucide-react'
 import { api } from '@/data/api'
 import { TOURS } from '@/data/tours'
 import { Button } from '@/components/ui/button'
@@ -51,15 +51,23 @@ export function PageTour({ id, seen, ready = true }) {
   useEffect(() => {
     if (!steps) return
     const onKey = (e) => e.key === 'Escape' && setSteps(null)
+    // Joyride scrolls to each step itself. A swipe or the wheel would push the tooltip's buttons off screen while
+    // the overlay still covers the page; two fingers (zoom) stay allowed.
+    const hold = (e) => !(e.touches?.length > 1) && !e.ctrlKey && e.preventDefault()
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
+    window.addEventListener('touchmove', hold, { passive: false })
+    window.addEventListener('wheel', hold, { passive: false })
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('touchmove', hold)
+      window.removeEventListener('wheel', hold)
+    }
   }, [steps])
 
   return (
     <>
-      <Button variant="neutral" size="sm" data-tour="tour-button" aria-label="Panduan halaman ini" onClick={start} className="max-sm:w-11 max-sm:px-0">
-        <CircleHelpIcon aria-hidden />
-        <span className="max-sm:hidden">Panduan</span>
+      <Button variant="neutral" size="icon" data-tour="tour-button" aria-label="Panduan halaman ini" title="Panduan halaman ini" onClick={start}>
+        <BookOpenIcon className="size-5" aria-hidden />
       </Button>
       {steps && (
         <Joyride
@@ -82,7 +90,7 @@ function TourTooltip({ backProps, primaryProps, skipProps, index, size, isLastSt
   return (
     <div {...tooltipProps} aria-labelledby={titleId} aria-describedby={bodyId} className="flex w-[min(360px,calc(100vw-32px))] flex-col gap-3 rounded-card bg-card p-5 text-foreground shadow-pop">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id={titleId} className="text-base font-extrabold text-pretty">
+        <h2 id={titleId} className="text-[22px] leading-7 font-display text-pretty">
           {step.title}
         </h2>
         <span className="shrink-0 text-xs font-bold text-muted-foreground">

@@ -155,7 +155,7 @@ function Preview({ vars, logo }) {
     <div data-brand-scope inert style={vars} className="flex flex-col gap-3 rounded-card bg-background p-4 font-sans text-foreground ring-1 ring-border">
       <BrandIdentity logo={logo} />
       <section className="flex flex-col gap-3 rounded-card p-5 text-white hero-gradient">
-        <h3 className="text-lg leading-6 font-extrabold">Pilih produk KPR yang sesuai kebutuhanmu.</h3>
+        <h3 className="text-[22px] leading-7 font-display">Pilih produk KPR yang sesuai kebutuhanmu.</h3>
         <Button size="sm" variant="inverse" className="w-fit">
           Mulai sekarang
           <ArrowRightIcon aria-hidden />
@@ -339,7 +339,7 @@ function BrandEditor({ data, onSaved }) {
         </Panel>
 
         <Panel>
-          <PanelTitle sub="Sudut kartu dan panel. Tombol tetap berbentuk pil.">Radius kartu</PanelTitle>
+          <PanelTitle sub="Sudut kartu dan panel. Sudut tombol tidak ikut berubah.">Radius kartu</PanelTitle>
           <NumberField label="Radius" suffix="px" value={intInput(s.cardRadius)} onChange={(v) => setS((x) => ({ ...x, cardRadius: toInt(v) }))} hint={`0–40 px. Bawaan file ${DEFAULT_SETTINGS.cardRadius} px.`} error={errors.cardRadius} />
         </Panel>
 
@@ -370,7 +370,7 @@ function BrandEditor({ data, onSaved }) {
 
       <div className="flex flex-col gap-4 xl:sticky xl:top-6">
         <Panel>
-          <PanelTitle sub={live ? 'Draft ini yang sedang tayang.' : data.published ? `Tayang sejak ${dateLong(data.published.publishedAt)} oleh ${data.published.publishedBy}.` : 'Pengunjung melihat logo dan gaya bawaan Maxi.'}>Pratinjau</PanelTitle>
+          <PanelTitle sub={live ? 'Draft ini yang sedang tayang.' : data.published ? `Tayang sejak ${dateLong(data.published.publishedAt)} oleh ${data.published.publishedBy}.` : 'Pengunjung melihat logo dan gaya bawaan Mexi.'}>Pratinjau</PanelTitle>
           <Preview vars={vars} logo={logo} />
           <div className="flex flex-col gap-2.5">
             <Button disabled={!dirty || !valid || saving} onClick={saveDraft}>
@@ -408,7 +408,7 @@ function BrandEditor({ data, onSaved }) {
         onOpenChange={(v) => !v && setConfirm(null)}
         title="Kembalikan ke default?"
         reasonAction="brand.reset"
-        body="Draft dan brand yang tayang dihapus. Semua pengunjung kembali melihat logo, favicon, warna, dan tipografi bawaan Maxi."
+        body="Draft dan brand yang tayang dihapus. Semua pengunjung kembali melihat logo, favicon, warna, dan tipografi bawaan Mexi."
         confirmLabel="Ya, kembalikan"
         onConfirm={reset}
       />
@@ -421,7 +421,7 @@ export function BrandPage() {
   const { data, error, reload, setData } = useResource(() => api.admin.brand.get())
   return (
     <>
-      <AdminHeader title="Brand" subtitle="Atur gaya Maxi: warna, font, radius kartu, logo horizontal, dan favicon. Simpan draft, pratinjau di seluruh situs, lalu publish." />
+      <AdminHeader title="Brand" subtitle="Atur gaya Mexi: warna, font, radius kartu, logo horizontal, dan favicon. Simpan draft, pratinjau di seluruh situs, lalu publish." />
       {!data && error && <ErrorPanel onRetry={reload} />}
       {!data && !error && <PageSkeleton />}
       {data && <BrandEditor data={data} onSaved={setData} />}

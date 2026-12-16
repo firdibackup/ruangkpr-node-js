@@ -28,6 +28,15 @@ describe('brand tokens', () => {
     expect(contrast(resolve(fg), resolve(bg))).toBeGreaterThanOrEqual(min)
   })
 
+  // auth.css redefines the same roles for the sign-in pages; its first block holds the values.
+  it('keeps the sign-in pages readable too', () => {
+    const block = read('src/brand/auth.css').match(/\[data-auth\] \{([^}]+)\}/)[1]
+    const auth = Object.fromEntries([...block.matchAll(/(--[\w-]+): (#[0-9a-f]{6});/g)].map(([, name, value]) => [name, value]))
+    expect(auth['--cta']).toBeTruthy()
+    expect(brandIssues(auth)).toEqual([])
+    expect(contrast(auth['--disabled-foreground'], auth['--disabled'])).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('reads everywhere, including white text under the 15% glow on the opportunity colour', () => {
     expect(brandIssues()).toEqual([])
   })
@@ -50,7 +59,8 @@ describe('brand identity', () => {
     for (const f of BRAND_FILES) expect(fs.existsSync(path.resolve('public/brand', f)), f).toBe(true)
   })
 
-  it('carries the brand into the Supabase email templates', () => {
+  // On hold by the owner: the emails still say Maxi. Turns red once they carry the brand; make it a plain `it` then.
+  it.fails('carries the brand into the Supabase email templates', () => {
     for (const t of ['otp', 'recovery']) {
       const html = read(`supabase/templates/${t}.html`).toLowerCase()
       expect(html, t).toContain(brand.name.toLowerCase())

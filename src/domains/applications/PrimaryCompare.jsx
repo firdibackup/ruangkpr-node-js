@@ -25,11 +25,11 @@ const ELIGIBILITY = {
 
 function CapacityHero({ capacity, income, debts }) {
   return (
-    <HeroCard scenery={false} className="flex-row flex-wrap items-center gap-4 p-6 sm:p-6">
+    <HeroCard className="flex-row flex-wrap items-center gap-4 p-6 sm:p-6">
       <IconBox icon={LightbulbIcon} tone="glass" size="xl" />
       <div className="flex min-w-[220px] flex-1 flex-col gap-1">
         <span className="text-[13px] font-semibold text-white/80">Kapasitas cicilan kamu</span>
-        <span className="text-2xl font-extrabold tabular">{rupiah(Math.max(0, capacity.remainingCapacity))}/bln</span>
+        <span className="text-2xl font-display tabular">{rupiah(Math.max(0, capacity.remainingCapacity))}/bln</span>
         <span className="text-[13px] text-white/80">
           35% dari penghasilan {rupiah(income)}, dikurangi cicilan lain {rupiah(debts)}. Estimasi panduan, bukan keputusan bank.
         </span>
@@ -209,7 +209,7 @@ function ProgramSimulator({ app, item, capacity, onSaved, go, fromReview }) {
         <div className="flex items-center gap-3">
           <BankMark bank={item.bank} tone="muted" size="lg" />
           <div className="flex flex-col gap-0.5">
-            <h2 className="text-lg font-extrabold">{item.bank.name}</h2>
+            <h2 className="text-[22px] leading-7 font-display">{item.bank.name}</h2>
             <span className="text-[13px] text-muted-foreground">
               {item.name} · bunga {percentBps(item.fixedRateBps)} fixed {item.fixedMonths / 12} th, lalu floating <EstimateTag>estimasi {percentBps(item.floatingRateBps)}</EstimateTag>
             </span>
@@ -236,7 +236,7 @@ function ProgramSimulator({ app, item, capacity, onSaved, go, fromReview }) {
         {app.data.calculator?.productId === item.productId && <Notice tone="info" title="Pilihan dari kalkulator">Bank, plafon, dan tenor sudah terisi. Lanjutkan untuk melengkapi pengajuan.{app.data.calculator.productVersion !== item.productVersion && ' Program telah diperbarui; angka di halaman ini memakai versi terbaru.'}{app.data.calculator.additionalCosts > 0 && ` Biaya tambahan kalkulator ${rupiah(app.data.calculator.additionalCosts)} belum termasuk estimasi ini.`}</Notice>}
         {!capacity && <Notice tone="info" title="Penghasilan dilengkapi nanti">Estimasi cicilan tersedia. Kemampuan bayar belum dinilai karena penghasilan belum diisi.</Notice>}
         {capacity && <Panel>
-          <h2 className="text-lg font-extrabold">Cicilan vs kapasitas</h2>
+          <h2 className="text-[22px] leading-7 font-display">Cicilan vs kapasitas</h2>
           <div className="flex justify-between text-[13px]">
             <span className="text-muted-foreground">Kapasitas kamu</span>
             <span className="font-extrabold">{rupiah(Math.max(0, capacity.remainingCapacity))}/bln</span>

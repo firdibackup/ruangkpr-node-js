@@ -1,0 +1,78 @@
+/* Sign-in pages (login, register, verify, reset, welcome): the mexi.id look, only inside [data-auth].
+   The roles keep the names of tokens.css, so shared fields and buttons follow; brand.test.js checks the contrast.
+   A brand published at /admin/brand changes the app, not these pages (an uploaded logo does show). */
+[data-auth] {
+  --background: #fcf9f2;
+  --foreground: #003539;
+  --card: #ffffff;
+  --muted: #f7f3ea;
+  --muted-foreground: #4d6265;
+  --inverse: #003539;
+  --inverse-foreground: #fcf9f2;
+  --border: #e2e3da;
+  --border-strong: #4d6265;
+  --input: #7b8c8a;
+  --field: #ffffff;
+  --placeholder: #5f7274;
+  --primary: #003539;
+  --primary-foreground: #ffffff;
+  --primary-hover: #0e5157;
+  --primary-pressed: #012a2e;
+  --secondary: #ddf6f0;
+  --secondary-foreground: #003539;
+  --secondary-hover: #cbeee6;
+  --cta: #00c2a8;
+  --cta-foreground: #003539;
+  --cta-hover: #2fd6bf;
+  --cta-pressed: #00b39b;
+  --link: #00755f;
+  --highlight: #00755f;
+  --ring: #00755f;
+  --disabled: #c5ebe3;
+  --disabled-foreground: #2b5659;
+  --body-font: "DM Sans", system-ui, sans-serif;
+  --heading-font: "Newsreader", Georgia, serif;
+  font-family: var(--body-font);
+}
+
+/* The one main action per page is teal with ink text; paler until the form is complete. */
+[data-auth] [data-slot="button"] {
+  border-radius: 8px;
+  font-size: 15px;
+}
+[data-auth] [data-slot="button"][data-size="default"] {
+  height: 3.5rem;
+}
+[data-auth] [data-slot="button"][data-variant="default"] {
+  --primary: var(--cta);
+  --primary-foreground: var(--cta-foreground);
+  --primary-hover: var(--cta-hover);
+  --primary-pressed: var(--cta-pressed);
+}
+[data-auth] [data-slot="button"][aria-disabled="true"] {
+  --border: var(--disabled);
+  --muted-foreground: var(--disabled-foreground);
+}
+
+/* House silhouette, the same shape as on mexi.id. */
+.auth-house {
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 210' preserveAspectRatio='none'%3E%3Cpath d='M88 5Q100 -4 112 5L192 69Q200 76 200 88V194Q200 210 184 210H16Q0 210 0 194V88Q0 76 8 69Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+}
+.auth-photo {
+  animation: auth-photo 900ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.auth-draw {
+  stroke-dasharray: 1;
+  animation: auth-draw 1400ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+@keyframes auth-photo {
+  from {
+    opacity: 0;
+    transform: scale(1.08);
+  }
+}
+@keyframes auth-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

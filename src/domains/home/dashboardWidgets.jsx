@@ -1,16 +1,16 @@
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
+  ArrowLeftRightIcon,
   ArrowRightIcon,
-  CalendarClockIcon,
-  CalendarIcon,
+  ArrowUpRightIcon,
+  CalendarDaysIcon,
   ChevronRightIcon,
   CircleCheckIcon,
   ClockIcon,
+  HeartPulseIcon,
   HouseIcon,
-  RefreshCwIcon,
-  WalletIcon,
 } from "lucide-react";
-import { PiLockSimpleFill, PiSparkleFill } from "react-icons/pi";
+import { PiLockSimpleFill } from "react-icons/pi";
 import {
   dateLong,
   dateShort,
@@ -19,6 +19,7 @@ import {
   monthYear,
   percentBps,
   percentProgress,
+  percentRatio,
   rupiah,
   rupiahShort,
   tenorLabel,
@@ -32,6 +33,7 @@ import {
   EmptyState,
   IconBox,
   InfoTip,
+  MoreLink,
   Notice,
   Panel,
   ProgressBar,
@@ -48,9 +50,9 @@ import { opportunityPotential } from "./widgets/widgetData";
 // the board zooms a grid cell's font-size as the cell grows (see contentZoom), so they grow with it.
 
 export const HEALTH_SENTENCE = {
-  dti: "Rasio cicilan kamu agak tinggi.",
+  dti: "Rasio cicilan kamu cukup tinggi.",
   ltv: "Porsi pinjaman terhadap nilai rumah masih tinggi.",
-  rate: "Masa fixed segera berakhir.",
+  rate: "Masa bunga tetap segera berakhir.",
   progress: "Pokok yang lunas masih sedikit, wajar di awal masa KPR.",
 };
 // What KPR Health is, behind its ⓘ on Home and on the Health page.
@@ -69,35 +71,36 @@ export const healthMissing = (health) =>
       .filter((c) => c.score === null)
       .map((c) => HEALTH_MISSING[c.key]),
   );
+// 270° gauge of the score; `ink` sits on the dark panel, where the chip carries the level.
 const TONE_COLOR = { ok: "var(--chart-ok)", warn: "var(--chart-warn)", bad: "var(--chart-bad)" };
+const INK_COLOR = { ok: "var(--cta)", warn: "var(--palette-warning-200)", bad: "var(--palette-warning-200)" };
 
-export function HealthRing({ health, size = 112 }) {
-  const color = TONE_COLOR[health.tone];
+export function HealthRing({ health, size = 112, ink = false }) {
+  const arc = (length, stroke) => (
+    <circle cx="50" cy="50" r="45" fill="none" stroke={stroke} strokeWidth="7" strokeLinecap="round" pathLength="100" strokeDasharray={`${length} 100`} transform="rotate(135 50 50)" />
+  );
   return (
     <div
-      className="flex shrink-0 items-center justify-center rounded-full [container-type:size]"
-      style={{
-        width: size,
-        height: size,
-        background: `conic-gradient(${color} 0 ${health.score}%, var(--chart-track) ${health.score}% 100%)`,
-      }}
+      className={cn("relative shrink-0", ink && "text-white")}
+      style={{ width: size, height: size }}
       role="img"
       aria-label={`KPR Health ${health.score} dari 100${health.partial ? ", skor parsial" : ""}`}
     >
-      <div className="flex size-[78%] flex-col items-center justify-center rounded-full bg-card">
-        <span className="text-[length:max(30px,26.8cqmin)] leading-none font-extrabold">
+      <svg viewBox="0 0 100 100" className="size-full" aria-hidden>
+        {arc(75, ink ? "color-mix(in srgb, white 20%, transparent)" : "var(--chart-track)")}
+        {health.score > 0 && arc(health.score * 0.75, (ink ? INK_COLOR : TONE_COLOR)[health.tone])}
+      </svg>
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <span className="leading-none font-display tabular" style={{ fontSize: size * 0.38 }}>
           {health.score}
         </span>
-        <span className="text-[length:max(12px,10.7cqmin)] font-semibold text-muted-foreground">
-          /100
+        <span className={cn("font-semibold", !ink && "text-muted-foreground")} style={{ fontSize: Math.max(12, size * 0.12) }}>
+          / 100
         </span>
       </div>
     </div>
   );
 }
-
-// Stacked and short, Peluang drops its icon and intro so both tiles still fit.
-const STACKED_SHORT_HIDDEN = "@max-2xl:[@container(max-height:32rem)]:hidden";
 
 // The shortest cells (Health at its minimum) keep only the title and the button.
 const SHORT_HIDDEN = "[@container(max-height:14rem)]:hidden";
@@ -115,12 +118,12 @@ export function LockedPreview({ preview, title, children, action }) {
           <IconBox
             icon={PiLockSimpleFill}
             tone="solid"
-            className={SHORT_HIDDEN}
+            className="[@container(max-height:16rem)]:hidden"
           />
         }
         title={title}
         action={action}
-        className="justify-center bg-card/60 p-5 backdrop-blur-[1px] sm:p-6"
+        className="justify-center bg-card/85 p-5 backdrop-blur-[2px] sm:p-6"
       >
         <span className={SHORT_HIDDEN}>{children}</span>
       </EmptyState>
@@ -129,7 +132,6 @@ export function LockedPreview({ preview, title, children, action }) {
 }
 
 function OpportunityWidget({
-  m,
   d,
   explore,
   onAskIncome,
@@ -137,7 +139,6 @@ function OpportunityWidget({
   onOpenPrograms,
   opening,
 }) {
-  const navigate = useNavigate();
   // Health unlocks with penghasilan; Peluang also needs the property value.
   const healthLocked = !(d.income > 0);
   const locked = healthLocked || d.partialProperty;
@@ -149,103 +150,77 @@ function OpportunityWidget({
     .join(" dan ");
   const opp = explore.data?.opportunity;
   const has = opportunityPotential(opp);
+  const potentials = locked
+    ? SAMPLE_POTENTIALS
+    : [
+        has.takeover && {
+          mode: "takeover",
+          label: "Peluang Take Over",
+          value: `±${rupiahShort(opp.bestMonthlySaving)}`,
+          note: `Estimasi penghematan per bulan di ${opp.bestBankName}${opp.comparedTo === "floating_estimate" ? ", dibanding estimasi cicilan mengambang" : ""}.${opp.bestBreakEvenMonth ? ` Balik modal dalam ${opp.bestBreakEvenMonth} bulan.` : ""}`,
+        },
+        has.topup && {
+          mode: "topup",
+          label: "Peluang dana tambahan",
+          value: `±${rupiahShort(opp.maxGrossTopup)}`,
+          note: `Dana kotor maksimum dari ${opp.maxLtvBps / 100}% estimasi nilai rumah, dikurangi sisa pokok.`,
+        },
+      ].filter(Boolean);
   const card = (
-    <section
-      className="grid h-full grid-cols-1 content-start gap-4 rounded-card border border-opp-mute-border bg-opp-mute p-6 shadow-card @2xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] @2xl:gap-x-7"
-      aria-labelledby="opp-title"
-    >
-      <div className="flex flex-col gap-4">
-        <IconBox
-          icon={PiSparkleFill}
-          size="lg"
-          tone="solid"
-          className={cn("bg-opp", STACKED_SHORT_HIDDEN)}
-        />
-        <div className="flex flex-col gap-1.5">
-          <h2
-            id="opp-title"
-            className="text-[1.25em] leading-[1.35] font-extrabold text-pretty"
-          >
-            {!locked && has.takeover
-              ? "Ada ruang untuk cicilan lebih ringan."
-              : !locked && has.topup
-                ? "Ada potensi dana cair dari rumah kamu."
-                : "Pantau peluang untuk KPR kamu."}
-          </h2>
-          <p
-            className={cn(
-              "text-sm leading-[21px] text-muted-foreground",
-              STACKED_SHORT_HIDDEN,
-            )}
-          >
-            Potensi dari KPR kamu saat ini. Lihat biaya pindah dan break-even,
-            bukan hanya bunga promo.
-          </p>
+    <Panel className="h-full gap-3.5" aria-labelledby="opp-title">
+      <h2 id="opp-title" className="text-[24px] leading-8 font-display">
+        Peluang untuk KPR kamu
+      </h2>
+      {!locked && explore.loading && !explore.data ? (
+        <div
+          className="grid flex-1 grid-cols-1 gap-4 @xl:grid-cols-2"
+          aria-busy="true"
+        >
+          <Skeleton className="h-36 rounded-xl" />
+          <Skeleton className="h-36 rounded-xl" />
         </div>
-      </div>
-      {locked ? (
-        // Example figures for the blurred preview, never the user's own.
-        <div className="flex flex-col gap-2 @2xl:row-span-2">
-          <OpportunityTile
-            label="POTENSI TAKE OVER"
-            value="−Rp1,2 jt"
-            unit="/ bulan"
-            note="Dibanding cicilan sekarang · break-even 14 bulan"
-          />
-          <OpportunityTile
-            label="POTENSI REFINANCING"
-            value="Rp162,4 jt"
-            unit="dana kotor maksimum"
-            note="Nilai properti est. Rp850 jt × LTV 80% (sisa pokok Rp517,6 jt)"
-          />
-        </div>
-      ) : explore.loading && !explore.data ? (
-        <div className="flex flex-col gap-2 @2xl:row-span-2" aria-busy="true">
-          <Skeleton className="h-24 rounded-xl" />
-          <Skeleton className="h-24 rounded-xl" />
-        </div>
-      ) : has.takeover || has.topup ? (
-        <div className="flex flex-col gap-2 @2xl:row-span-2">
-          {has.takeover && (
-            <OpportunityTile
-              onClick={() => onOpenPrograms("takeover")}
-              pending={opening === "takeover"}
-              disabled={!!opening}
-              label="POTENSI TAKE OVER"
-              value={`−${rupiahShort(opp.bestMonthlySaving)}`}
-              unit="/ bulan"
-              note={`${opp.comparedTo === "floating_estimate" ? "Dibanding estimasi cicilan floating" : "Dibanding cicilan sekarang"} · ${opp.bestBankName} ${percentBps(opp.bestFixedRateBps)} fixed ${opp.bestFixedMonths / 12} th${opp.bestBreakEvenMonth ? ` · break-even ${opp.bestBreakEvenMonth} bulan` : ""}`}
-            />
-          )}
-          {has.topup && (
-            <OpportunityTile
-              onClick={() => onOpenPrograms("topup")}
-              pending={opening === "topup"}
-              disabled={!!opening}
-              label="POTENSI REFINANCING"
-              value={rupiahShort(opp.maxGrossTopup)}
-              unit="dana kotor maksimum"
-              note={`Nilai properti est. ${rupiahShort(m.property.estimatedValue)} × LTV ${opp.maxLtvBps / 100}% (sisa pokok ${rupiahShort(m.outstandingPrincipal)})`}
-            />
-          )}
-        </div>
+      ) : potentials.length ? (
+        <ul className="grid flex-1 grid-cols-1 gap-5 @xl:auto-cols-fr @xl:grid-flow-col @xl:gap-0">
+          {potentials.map((p) => (
+            <li
+              key={p.mode}
+              className="flex flex-col gap-1 border-border not-first:border-t not-first:pt-5 @xl:not-first:border-t-0 @xl:not-first:border-l @xl:not-first:pt-0 @xl:not-first:pl-6 @xl:not-last:pr-6"
+            >
+              <h3 className="text-[15px] font-bold">{p.label}</h3>
+              <span className="text-[2em] leading-[1.2] font-display tabular">
+                {p.value}
+              </span>
+              <p className="text-sm leading-[21px] text-muted-foreground">
+                {p.note}
+              </p>
+              {/* Opens the bank list straight away (see MonitoringDashboard openPrograms). */}
+              <Button
+                variant="outline"
+                size="md"
+                className="mt-2 w-full justify-between @xl:mt-auto"
+                onClick={() => onOpenPrograms(p.mode)}
+                disabled={!!opening}
+                aria-busy={opening === p.mode}
+                aria-label={`Bandingkan pilihan: ${p.label}`}
+              >
+                Bandingkan pilihan
+                {opening === p.mode ? (
+                  <Spinner className="size-4" />
+                ) : (
+                  <ArrowRightIcon aria-hidden />
+                )}
+              </Button>
+            </li>
+          ))}
+        </ul>
       ) : (
         // Seen only while arranging or in the gallery: Home drops the card while there is no potential.
-        <p className="rounded-xl border border-opp-mute-border bg-card px-4 py-3.5 text-sm leading-[21px] text-muted-foreground @2xl:row-span-2">
-          Belum ada potensi Take Over atau Refinancing saat ini. Kartu ini
-          tampil di Home saat ada potensi.
+        <p className="text-sm leading-[21px] text-muted-foreground">
+          Belum ada peluang Take Over atau dana tambahan saat ini. Kartu ini
+          tampil di Beranda saat ada peluang.
         </p>
       )}
-      <div className="flex flex-col gap-3 @2xl:self-end">
-        <Button
-          className="w-full bg-opp hover:bg-opp-dark active:bg-opp-dark @md:w-fit"
-          onClick={() => navigate("/explore")}
-        >
-          Eksplorasi Pilihan
-          <ArrowRightIcon aria-hidden />
-        </Button>
-      </div>
-    </section>
+    </Panel>
   );
   if (!locked) return card;
   return (
@@ -254,53 +229,30 @@ function OpportunityWidget({
       title="Buka peluang KPR kamu"
       action={
         <Button size="sm" onClick={healthLocked ? onAskIncome : onAskProperty}>
-          {healthLocked ? "Isi Penghasilan" : "Isi Nilai Properti"}
+          {healthLocked ? "Isi penghasilan" : "Isi nilai properti"}
         </Button>
       }
     >
-      Lengkapi {missing} untuk melihat potensi hemat cicilan dan dana cair.
+      Lengkapi {missing} untuk melihat peluang cicilan lebih ringan dan dana tambahan.
     </LockedPreview>
   );
 }
 
-// Opens the bank list straight away (see MonitoringDashboard openPrograms).
-function OpportunityTile({
-  onClick,
-  pending,
-  disabled,
-  label,
-  value,
-  unit,
-  note,
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-busy={pending}
-      className="opp-gradient flex flex-col gap-1.5 rounded-xl border border-white/30 px-4 py-3.5 text-left text-white shadow-opp transition duration-200 hover:-translate-y-0.5 hover:shadow-opp-hover active:-translate-y-0.5 active:shadow-opp-hover disabled:opacity-70"
-    >
-      <span className="flex w-full items-center justify-between gap-2">
-        <span className="text-xs font-extrabold tracking-[0.4px] text-white/90">
-          {label}
-        </span>
-        {pending ? (
-          <Spinner className="size-4" />
-        ) : (
-          <ChevronRightIcon className="size-4" aria-hidden />
-        )}
-      </span>
-      <span className="flex flex-wrap items-baseline gap-1.5">
-        <span className="text-[1.375em] font-extrabold tracking-[-0.3px]">
-          {value}
-        </span>
-        <span className="text-[13px] text-white/85">{unit}</span>
-      </span>
-      <span className="text-[13px] leading-[19px] text-white/85">{note}</span>
-    </button>
-  );
-}
+// Example figures for the blurred preview, never the user's own.
+const SAMPLE_POTENTIALS = [
+  {
+    mode: "takeover",
+    label: "Peluang Take Over",
+    value: "±Rp1,2 jt",
+    note: "Estimasi penghematan per bulan. Balik modal dalam 14 bulan.",
+  },
+  {
+    mode: "topup",
+    label: "Peluang dana tambahan",
+    value: "±Rp162,4 jt",
+    note: "Dana kotor maksimum dari estimasi nilai rumah, dikurangi sisa pokok.",
+  },
+];
 
 // Example score for the blurred preview, never the user's own.
 const SAMPLE_HEALTH = {
@@ -309,6 +261,7 @@ const SAMPLE_HEALTH = {
   label: "Perlu perhatian",
   components: [{ key: "progress", score: 40 }],
 };
+const SAMPLE_DTI = 0.38;
 
 function HealthWidget({ d, onAskIncome }) {
   const locked = !(d.income > 0);
@@ -317,35 +270,41 @@ function HealthWidget({ d, onAskIncome }) {
     .filter((c) => c.score !== null)
     .sort((a, b) => a.score - b.score)[0];
   const card = (
-    <Panel className="h-full flex-row items-center gap-6">
-      <HealthRing
-        health={health}
-        size={d.mode === "normal" ? "7em" : "5.75em"}
-      />
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="flex items-center gap-1.5 text-[13px] font-extrabold text-muted-foreground">
+    <Panel tone="soft" className="h-full gap-2.5">
+      <div className="flex items-center gap-2.5">
+        <HeartPulseIcon className="size-5 shrink-0 text-link" aria-hidden />
+        <h2 className="flex items-center gap-1.5 text-[15px] font-bold">
           KPR Health
           <InfoTip label="Tentang KPR Health">{HEALTH_ABOUT}</InfoTip>
+        </h2>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span
+          role="img"
+          aria-label={`KPR Health ${health.score} dari 100${health.partial ? ", skor parsial" : ""}`}
+          className="flex items-baseline gap-1"
+        >
+          <span className="text-[3em] leading-none font-display tabular">
+            {health.score}
+          </span>
+          <span className="text-[15px] font-medium text-muted-foreground">
+            / 100
+          </span>
         </span>
         <Chip tone={health.tone}>{health.label}</Chip>
-        <p className="text-sm leading-[21px] text-foreground [@container(max-height:14rem)]:hidden">
-          {health.tone === "ok"
-            ? "Kondisi KPR kamu sehat."
-            : HEALTH_SENTENCE[weakest?.key]}
-        </p>
-        {health.partial && (
-          <p className="text-xs text-warning">
-            Skor sementara — lengkapi {healthMissing(health)}.
-          </p>
-        )}
-        <Link
-          to="/my-kpr/health"
-          className="flex min-h-11 w-fit items-center gap-1.5 text-sm font-bold text-primary"
-        >
-          Lihat penyebab
-          <ArrowRightIcon className="size-[15px]" aria-hidden />
-        </Link>
       </div>
+      <p className={cn("text-sm leading-[21px] text-muted-foreground", SHORT_HIDDEN)}>
+        {health.partial
+          ? `Skor sementara. Lengkapi ${healthMissing(health)}.`
+          : health.tone === "ok"
+            ? "Kondisi KPR kamu sehat."
+            : weakest?.key === "dti"
+              ? `Rasio cicilan ${percentRatio(locked ? SAMPLE_DTI : d.dti.dtiRatio)} dari penghasilan.`
+              : HEALTH_SENTENCE[weakest?.key]}
+      </p>
+      <MoreLink to="/my-kpr/health" className="mt-auto -mb-2">
+        Lihat penyebab
+      </MoreLink>
     </Panel>
   );
   if (!locked) return card;
@@ -355,7 +314,7 @@ function HealthWidget({ d, onAskIncome }) {
       title="Buka KPR Health"
       action={
         <Button size="sm" onClick={onAskIncome}>
-          Isi Penghasilan
+          Isi penghasilan
         </Button>
       }
     >
@@ -366,48 +325,56 @@ function HealthWidget({ d, onAskIncome }) {
 
 function NextPaymentWidget({ d, onMarkPaid }) {
   const pay = d.paymentAlert;
+  const late = pay?.days < 0;
   return (
-    <Panel
-      className={cn(
-        "gap-2.5",
-        pay &&
-          (pay.tone === "bad"
-            ? "border-2 border-danger-border"
-            : "border-2 border-warning-border"),
-      )}
-    >
-      <span className="text-[13px] font-extrabold text-muted-foreground">
-        Pembayaran Berikutnya
-      </span>
-      <span className="text-[1.75em] font-extrabold tracking-[-0.4px] tabular">
+    <Panel className="gap-2.5">
+      <h2 className="flex items-center gap-2.5 text-[15px] font-bold">
+        <CalendarDaysIcon className="size-5 shrink-0 text-link" aria-hidden />
+        Pembayaran berikutnya
+      </h2>
+      <span className="text-[2.5em] leading-[1.15] font-display tabular">
         {rupiah(d.payment)}
       </span>
       <span
         className={cn(
-          "flex items-center gap-2 text-sm",
-          pay?.tone === "bad" ? "font-bold text-danger" : "text-muted-foreground",
+          "text-sm leading-[21px]",
+          late
+            ? "font-bold text-danger"
+            : pay
+              ? "font-bold text-warning"
+              : "text-muted-foreground",
         )}
       >
-        <CalendarClockIcon className="size-4" aria-hidden />
-        {dateLong(pay?.due ?? d.nextDue)} ·{" "}
-        {pay?.days < 0
+        Jatuh tempo {dateLong(pay?.due ?? d.nextDue)} ·{" "}
+        {late
           ? `terlambat ${-pay.days} hari`
           : daysLabel(pay?.days ?? d.daysToNextDue)}
       </span>
-      <div className="mt-1.5 flex flex-wrap items-center gap-x-5 gap-y-1">
-        {pay && (
-          <Button size="md" onClick={onMarkPaid}>
+      {pay ? (
+        <div className="mt-auto flex flex-wrap items-center gap-x-4">
+          <Button
+            size="md"
+            className="flex-1 justify-between whitespace-nowrap"
+            onClick={onMarkPaid}
+          >
+            Tandai sudah dibayar
             <CircleCheckIcon aria-hidden />
-            Tandai Sudah Dibayar
           </Button>
-        )}
-        <Link
-          to="/my-kpr/payment"
-          className="flex min-h-11 w-fit items-center text-sm font-bold text-primary"
-        >
-          Lihat detail
-        </Link>
-      </div>
+          <Link
+            to="/my-kpr/payment"
+            className="flex min-h-11 items-center text-sm font-bold text-link underline-offset-4 hover:underline"
+          >
+            Rincian
+          </Link>
+        </div>
+      ) : (
+        <Button asChild size="md" className="mt-auto justify-between">
+          <Link to="/my-kpr/payment">
+            Lihat pembayaran
+            <ArrowRightIcon aria-hidden />
+          </Link>
+        </Button>
+      )}
     </Panel>
   );
 }
@@ -425,7 +392,7 @@ function AmortizationWidget({ d }) {
   return (
     <Panel className="gap-3.5">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-extrabold">Jadwal Amortisasi</h2>
+        <h2 className="text-[22px] leading-7 font-display">Jadwal amortisasi</h2>
         {d.schedule && (
           <p className="text-[13px] text-muted-foreground">
             Sisa {d.schedule.rows.length} cicilan · perkiraan lunas{" "}
@@ -484,15 +451,9 @@ function AmortizationWidget({ d }) {
         </Notice>
       )}
       {upcoming.some((r) => r.estimatedRate) && (
-        <Disclaimer>Tanda * = bunga estimasi floating.</Disclaimer>
+        <Disclaimer>Tanda * = estimasi bunga mengambang.</Disclaimer>
       )}
-      <Link
-        to="/my-kpr/amortization"
-        className="flex min-h-11 w-fit items-center gap-1.5 text-sm font-bold text-primary"
-      >
-        Lihat jadwal amortisasi
-        <ArrowRightIcon className="size-[15px]" aria-hidden />
-      </Link>
+      <MoreLink to="/my-kpr/amortization">Lihat jadwal amortisasi</MoreLink>
     </Panel>
   );
 }
@@ -505,18 +466,17 @@ function RateChip({ m, floating }) {
         floating ? "bg-warning-bg text-warning" : "bg-secondary text-primary",
       )}
     >
-      {floating ? "Floating" : rateTypeLabel(m.currentRateType)}
+      {floating ? "Mengambang" : rateTypeLabel(m.currentRateType)}
     </span>
   );
 }
 
 function MyKprWidget({ m, d }) {
-  const navigate = useNavigate();
   const floating = d.mode === "floating";
   return (
     <Panel>
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-extrabold">KPR Saya</h2>
+        <h2 className="text-[22px] leading-7 font-display">KPR Saya</h2>
         <Chip tone="ok">Aktif</Chip>
       </div>
       {/* Shorter cells keep the balance and drop the bank row, then the detail rows. */}
@@ -531,7 +491,7 @@ function MyKprWidget({ m, d }) {
           </span>
         </div>
       </div>
-      <div className="flex flex-col gap-2.5 rounded-2xl bg-muted p-4">
+      <div className="flex flex-col gap-2.5 rounded-xl bg-opp-mute p-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2.5">
           <div className="flex flex-col gap-0.5">
             <span className="text-[13px] text-muted-foreground">
@@ -539,7 +499,7 @@ function MyKprWidget({ m, d }) {
               {(m.outstandingEstimated || m.outstandingProjected) &&
                 " (estimasi)"}
             </span>
-            <span className="text-[1.5em] leading-[1.333] font-extrabold tracking-[-0.3px] tabular">
+            <span className="text-[1.5em] leading-[1.333] font-display tabular">
               {rupiah(m.outstandingPrincipal)}
             </span>
           </div>
@@ -554,7 +514,7 @@ function MyKprWidget({ m, d }) {
             Progres pelunasan belum diketahui.
             <Link
               to={progressGap(m, "home").to}
-              className="flex min-h-11 items-center font-bold text-primary underline"
+              className="flex min-h-11 items-center font-bold text-link underline"
             >
               {progressGap(m, "home").label}
             </Link>
@@ -562,7 +522,7 @@ function MyKprWidget({ m, d }) {
         ) : (
           <>
             <ProgressBar value={d.paidRatio * 100} label="Pokok lunas" />
-            <span className="text-[13px] font-bold text-primary">
+            <span className="text-[13px] font-bold text-link">
               {percentProgress(d.paidRatio)} pokok lunas
             </span>
           </>
@@ -581,7 +541,7 @@ function MyKprWidget({ m, d }) {
             ),
           },
           {
-            k: "Masa fixed berakhir",
+            k: "Bunga tetap berakhir",
             v: floating
               ? "Sudah berakhir"
               : m.currentRateType === "fixed"
@@ -600,14 +560,9 @@ function MyKprWidget({ m, d }) {
           },
         ]}
       />
-      <Button
-        variant="outline"
-        size="sm"
-        className="w-fit"
-        onClick={() => navigate("/my-kpr/overview")}
-      >
+      <MoreLink to="/my-kpr/overview" className="mt-auto">
         Lihat perjalanan KPR
-      </Button>
+      </MoreLink>
     </Panel>
   );
 }
@@ -615,53 +570,57 @@ function MyKprWidget({ m, d }) {
 function AgendaWidget({ d }) {
   const agenda = [
     {
-      icon: WalletIcon,
-      tone: "primary",
+      icon: CalendarDaysIcon,
       t: `Siapkan cicilan ${monthName(d.nextDue)}`,
-      s: `${dateShort(d.nextDue)} · Reminder aktif`,
+      s: `${dateShort(d.nextDue)} · Pengingat aktif`,
       to: "/my-kpr/payment",
     },
     d.mode === "floating"
       ? {
-          icon: RefreshCwIcon,
-          tone: "warn",
-          t: "Cek opsi repricing atau Take Over",
-          s: "Bunga floating aktif · bandingkan opsi",
+          icon: ArrowLeftRightIcon,
+          t: "Cek opsi untuk bunga mengambang",
+          s: "Bandingkan biaya pindah dan waktu balik modal.",
           to: "/explore",
         }
       : d.daysUntilFixedEnd != null && {
           icon: ClockIcon,
-          tone: "warn",
-          t: "Evaluasi sebelum floating",
-          s: `${d.daysUntilFixedEnd} hari menuju akhir fixed`,
+          t: "Cek opsi sebelum bunga berubah",
+          s: `Bunga tetap berakhir ${d.daysUntilFixedEnd} hari lagi.`,
           to: "/my-kpr/rate",
         },
     d.partialProperty && {
       icon: HouseIcon,
-      tone: "warn",
       t: "Lengkapi nilai properti",
-      s: "Untuk hitung equity dan refinancing",
+      s: "Untuk menghitung ekuitas.",
       to: "/my-kpr/property",
     },
   ].filter(Boolean);
   return (
-    <Panel className="gap-3.5">
-      <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-extrabold">Agenda terdekat</h2>
-        <CalendarIcon className="size-5" aria-hidden />
-      </div>
-      <ul className="flex flex-col gap-0.5">
+    <Panel className="gap-2">
+      <h2 className="text-[24px] leading-8 font-display">Agenda terdekat</h2>
+      <ul className="flex flex-col">
         {agenda.map((a) => (
-          <li key={a.t}>
+          <li key={a.t} className="border-border not-first:border-t">
             <Link
               to={a.to}
-              className="-mx-2 flex min-h-14 items-center gap-3.5 rounded-xl p-2 hover:bg-muted"
+              className="group flex min-h-14 items-center gap-3.5 rounded-md py-3"
             >
-              <IconBox icon={a.icon} tone={a.tone} />
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-[15px] font-extrabold">{a.t}</span>
-                <span className="text-[13px] text-muted-foreground">{a.s}</span>
+              <a.icon
+                className="mt-0.5 size-5 shrink-0 self-start text-link"
+                aria-hidden
+              />
+              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="text-[15px] leading-5 font-bold underline-offset-4 group-hover:underline">
+                  {a.t}
+                </span>
+                <span className="text-[13px] leading-5 text-muted-foreground">
+                  {a.s}
+                </span>
               </span>
+              <ArrowUpRightIcon
+                className="size-[18px] shrink-0 text-link"
+                aria-hidden
+              />
             </Link>
           </li>
         ))}
@@ -676,13 +635,13 @@ export function StatWidget({ to, label, value, children }) {
     <Panel
       as={Link}
       to={to}
-      className="gap-1.5 border border-transparent transition-colors hover:border-primary/30"
+      className="gap-1.5 transition-shadow hover:shadow-card-hover"
     >
       <span className="flex items-center justify-between gap-2 text-[13px] font-extrabold text-muted-foreground">
         {label}
         <ChevronRightIcon className="size-4 shrink-0" aria-hidden />
       </span>
-      <span className="text-[1.5em] leading-[1.333] font-extrabold tracking-[-0.3px] tabular @xs:text-[1.75em]">
+      <span className="text-[1.5em] leading-[1.333] font-display tabular @xs:text-[1.75em]">
         {value}
       </span>
       {children}
@@ -696,7 +655,7 @@ function OutstandingWidget({ m }) {
   return (
     <StatWidget
       to="/my-kpr/overview"
-      label={`Sisa Pokok${m.outstandingEstimated || m.outstandingProjected ? " (estimasi)" : ""}`}
+      label={`Sisa pokok${m.outstandingEstimated || m.outstandingProjected ? " (estimasi)" : ""}`}
       value={rupiah(m.outstandingPrincipal)}
     >
       {m.originalPrincipal > 0 && (
@@ -704,7 +663,7 @@ function OutstandingWidget({ m }) {
           <span className="text-[13px] text-muted-foreground">
             dari {rupiah(m.originalPrincipal)}
           </span>
-          <span className={cn(TALL_ONLY, "font-bold text-primary")}>
+          <span className={cn(TALL_ONLY, "font-bold text-link")}>
             {rupiah(m.originalPrincipal - m.outstandingPrincipal)} sudah lunas
           </span>
         </>
@@ -718,7 +677,7 @@ function RateWidget({ m, d }) {
   return (
     <StatWidget
       to="/my-kpr/rate"
-      label="Bunga & Masa Fixed"
+      label="Bunga saat ini"
       value={
         <span className="flex flex-wrap items-center gap-2">
           {percentBps(d.rateBps)}
@@ -728,14 +687,14 @@ function RateWidget({ m, d }) {
     >
       <span className="text-[13px] text-muted-foreground">
         {floating
-          ? "Masa fixed sudah berakhir"
+          ? "Bunga tetap sudah berakhir"
           : m.currentRateType === "fixed"
-            ? `Fixed sampai ${dateShort(m.fixedUntil)}`
-            : "Masa fixed belum diketahui"}
+            ? `Bunga tetap sampai ${dateShort(m.fixedUntil)}`
+            : "Masa bunga tetap belum diketahui"}
       </span>
       {!floating && m.estimatedFloatingRateBps != null && (
         <span className={cn(TALL_ONLY, "text-muted-foreground")}>
-          Estimasi floating {percentBps(m.estimatedFloatingRateBps)}
+          Estimasi bunga mengambang {percentBps(m.estimatedFloatingRateBps)}
         </span>
       )}
     </StatWidget>
@@ -746,15 +705,15 @@ function ProgressWidget({ m, d }) {
   if (d.paidRatio == null) {
     const gap = progressGap(m, "home");
     return (
-      <StatWidget to={gap.to} label="Progres Pelunasan" value="Belum diketahui">
-        <span className="text-[13px] font-bold text-primary">{gap.label}</span>
+      <StatWidget to={gap.to} label="Progres pelunasan" value="Belum diketahui">
+        <span className="text-[13px] font-bold text-link">{gap.label}</span>
       </StatWidget>
     );
   }
   return (
     <StatWidget
       to="/my-kpr/overview"
-      label="Progres Pelunasan"
+      label="Progres pelunasan"
       value={percentProgress(d.paidRatio)}
     >
       <ProgressBar value={d.paidRatio * 100} label="Pokok lunas" />

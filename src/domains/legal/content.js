@@ -1,6 +1,6 @@
 import { brand } from '@/brand/brand'
 
-export const LEGAL_VERSION = '2026-11-06'
+export const LEGAL_VERSION = '2026-12-16'
 export const RETENTION_NOTICE = 'Dokumen digunakan hingga akad atau pengajuan selesai, lalu tetap tersimpan sebagai arsip. Selesainya pengajuan tidak berarti dokumen otomatis dihapus.'
 
 export const legalDocuments = {

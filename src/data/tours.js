@@ -15,13 +15,13 @@ export const TOURS = {
       target: "monitoring-entry",
       title: "Sudah punya KPR?",
       content:
-        "Sudah mencicil rumah? Mulai dari sini. Kami ingatkan jadwal bayar dan kabari sebelum bunga jadi floating (ikut bank, cicilan bisa naik).",
+        "Sudah mencicil rumah? Mulai dari sini. Kami ingatkan jadwal bayar dan kabari sebelum bunga jadi mengambang (ikut bank, cicilan bisa naik).",
     },
     {
       target: "products",
       title: "Mau mengajukan?",
       content:
-        "Mulai Pengajuan KPR: beli rumah baru atau bekas. Take Over: pindah KPR ke bank lain supaya bunga lebih ringan. Refinancing: pindah bank sekaligus dapat dana tambahan.",
+        "KPR baru: beli rumah baru atau bekas. Take Over: pindah KPR ke bank lain supaya bunga lebih ringan. Refinancing: pindah bank sekaligus dapat dana tambahan.",
     },
     // {
     //   target: 'how-it-works',
@@ -33,13 +33,13 @@ export const TOURS = {
       placement: "top",
       title: "Menu utama",
       content:
-        "Home: kabar hari ini. My KPR: detail pengajuan atau KPR kamu. Explore: artikel panduan. Activity: notifikasi.",
+        "Beranda: kabar hari ini. KPR Saya: detail pengajuan atau KPR kamu. Jelajahi: simulasi dan artikel panduan. Aktivitas: pemberitahuan.",
     },
     {
       target: "tour-button",
       title: "Butuh penjelasan lagi?",
       content:
-        "Tekan Panduan kapan saja untuk mengulang penjelasan di halaman ini.",
+        "Tekan tombol buku ini kapan saja untuk mengulang penjelasan di halaman ini.",
     },
   ],
   "home-dashboard": [
@@ -51,17 +51,22 @@ export const TOURS = {
         "Sisa pokok adalah utang yang belum kamu bayar, belum termasuk bunga. Sisa tenor adalah berapa lama lagi kamu mencicil.",
     },
     {
-      target: "myKpr",
-      placement: "right",
-      title: "Fixed dan floating",
+      target: "balanceProjection",
+      title: "Sisa pokok kamu",
       content:
-        'Bunga fixed tetap sampai "Masa fixed berakhir". Setelah itu jadi floating: ikut bank, dan cicilan bisa naik. Kami ingatkan mulai 90 hari sebelumnya.',
+        "Sisa pokok adalah utang yang belum kamu bayar, belum termasuk bunga. Grafiknya menunjukkan sisa itu turun sampai KPR kamu lunas.",
+    },
+    {
+      target: "balanceProjection",
+      title: "Bunga tetap dan mengambang",
+      content:
+        'Bunga tetap (fixed) tidak berubah sampai "Bunga tetap berakhir". Setelah itu jadi mengambang (floating): ikut bank, dan cicilan bisa naik. Kami ingatkan mulai 90 hari sebelumnya.',
     },
     {
       target: "nextPayment",
       title: "Pembayaran berikutnya",
       content:
-        `Cicilan dan jatuh tempo terdekat. Sudah bayar? Tekan Tandai Sudah Dibayar. Ini catatan pribadi kamu, karena ${brand.name} tidak terhubung ke rekening bank.`,
+        `Cicilan dan jatuh tempo terdekat. Sudah bayar? Tekan Tandai sudah dibayar. Ini catatan pribadi kamu, karena ${brand.name} tidak terhubung ke rekening bank.`,
     },
     {
       target: "amortization",
@@ -86,15 +91,15 @@ export const TOURS = {
       target: "arrange-dashboard",
       title: "Atur sesukamu",
       content:
-        "Tekan Atur Dashboard untuk menambah, menyembunyikan, atau memindah kotak-kotak ini. Kami pandu saat kamu membukanya.",
+        "Tekan Atur dashboard untuk menambah, menyembunyikan, atau memindah kotak-kotak ini. Kami pandu saat kamu membukanya.",
     },
   ],
   "home-arrange": [
     {
       target: "arrange-panel",
-      title: "Mode Atur Dashboard",
+      title: "Mode Atur dashboard",
       content:
-        "Sekarang kamu bisa mengubah susunan Home. Tenang, belum ada yang tersimpan sampai kamu menekan Simpan.",
+        "Sekarang kamu bisa mengubah susunan Beranda. Tenang, belum ada yang tersimpan sampai kamu menekan Simpan susunan.",
     },
     {
       target: "widget-move",
@@ -124,31 +129,31 @@ export const TOURS = {
       target: "arrange-actions",
       title: "Simpan atau batal",
       content:
-        "Reset: kembali ke susunan awal. Batal: buang perubahan. Simpan: pakai susunan baru.",
+        "Pulihkan susunan awal: kembali ke bawaan. Batal: buang perubahan. Simpan susunan: pakai susunan baru.",
     },
   ],
   "my-kpr": [
     {
       target: "tab-overview",
-      title: "Overview",
+      title: "Ringkasan",
       content:
         "Ringkasan KPR kamu, termasuk berapa banyak pokok yang sudah lunas.",
     },
     {
       target: "tab-payment",
-      title: "Payment",
+      title: "Pembayaran",
       content:
         "Riwayat dan jadwal cicilan. Di sini kamu bisa menandai pembayaran dan membuka jadwal amortisasi.",
     },
     {
       target: "tab-rate",
-      title: "Rate",
+      title: "Bunga",
       content:
-        "Timeline bunga: kapan masa fixed berakhir, perkiraan bunga floating sesudahnya, dan dampaknya ke cicilan.",
+        "Kapan masa bunga tetap berakhir, perkiraan bunga mengambang sesudahnya, dan dampaknya ke cicilan.",
     },
     {
       target: "tab-property",
-      title: "Property",
+      title: "Properti",
       content:
         "Isi perkiraan nilai rumah untuk menghitung equity (bagian rumah yang sudah jadi milikmu) dan LTV (sisa pinjaman dibanding nilai rumah, makin kecil makin baik).",
     },
@@ -164,7 +169,7 @@ export const TOURS = {
       target: "amort-rate",
       title: "Asumsi bunga",
       content:
-        "Hitungan ini memakai bunga fixed sekarang, lalu perkiraan floating. Kalau bunga floating nanti berbeda, angkanya ikut berubah.",
+        "Hitungan ini memakai bunga tetap sekarang, lalu perkiraan bunga mengambang. Kalau bunganya nanti berbeda, angkanya ikut berubah.",
     },
     {
       target: "amort-chart",

@@ -1,23 +1,37 @@
-// Visual patterns copied from the approved artifact (cards, chips, summary rows, hero, notices).
+// Shared visual patterns (cards, chips, summary rows, hero, notices).
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Popover, Progress as ProgressPrimitive } from 'radix-ui'
-import { CircleAlertIcon, CircleCheckIcon, CloudOffIcon, InfoIcon, LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react'
+import { ArrowRightIcon, CircleAlertIcon, CircleCheckIcon, CloudOffIcon, InfoIcon, LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { EMPTY } from '@/lib/format'
 
-export function Panel({ as: Comp = 'section', className, children, ...props }) {
+// White card by default; `soft` and `mint` carry one calm message, `ink` the page's main figure.
+const PANEL_TONES = { card: 'bg-card shadow-card', soft: 'bg-opp-mute', mint: 'bg-secondary', ink: 'hero-gradient text-white' }
+
+export function Panel({ as: Comp = 'section', tone = 'card', className, children, ...props }) {
   return (
-    <Comp className={cn('flex flex-col gap-4 rounded-card bg-card p-5 shadow-card sm:p-6', className)} {...props}>
+    <Comp className={cn('flex flex-col gap-4 rounded-card p-5 sm:p-6', PANEL_TONES[tone], className)} {...props}>
       {children}
     </Comp>
+  )
+}
+
+// Text link to the page behind a card: 44px tall, arrow last. `ink` is for dark panels.
+export function MoreLink({ tone = 'card', className, children, ...props }) {
+  return (
+    <Link className={cn('flex min-h-11 w-fit items-center gap-1.5 text-sm font-bold underline-offset-4 hover:underline', tone === 'ink' ? 'text-secondary' : 'text-link', className)} {...props}>
+      {children}
+      <ArrowRightIcon className="size-4 shrink-0" aria-hidden />
+    </Link>
   )
 }
 
 export function PanelTitle({ children, className, as: Comp = 'h2', sub }) {
   return (
     <div className="flex flex-col gap-1">
-      <Comp className={cn('text-lg font-extrabold', className)}>{children}</Comp>
+      <Comp className={cn('text-2xl leading-8 font-display', className)}>{children}</Comp>
       {sub && <p className="text-[13px] leading-5 text-muted-foreground">{sub}</p>}
     </div>
   )
@@ -113,26 +127,8 @@ export function Notice({ tone = 'info', icon, title, children, action, className
   )
 }
 
-// scenery: 'bottom' crops the road below the card edge; 'top' lifts the street into the corner when content fills the lower half.
-export function HeroCard({ className, children, scenery = 'bottom' }) {
-  return (
-    <section className={cn('relative isolate flex flex-col gap-4 overflow-hidden rounded-card p-6 text-white shadow-card hero-gradient sm:p-[30px]', className)}>
-      {scenery && (
-        <img
-          src="/brand/card-overview.webp"
-          alt=""
-          width={1672}
-          height={941}
-          decoding="async"
-          className={cn(
-            'pointer-events-none absolute right-0 -z-10 w-[min(640px,95%)] select-none hero-scenery',
-            scenery === 'top' ? 'top-0 -translate-y-[25%]' : 'bottom-0 translate-y-[28%]',
-          )}
-        />
-      )}
-      {children}
-    </section>
-  )
+export function HeroCard({ className, children }) {
+  return <section className={cn('relative flex flex-col gap-4 overflow-hidden rounded-card p-6 text-white hero-gradient sm:p-7', className)}>{children}</section>
 }
 
 // A bank's logo when it has one that loads; otherwise its code (spec 2026-10-19 §4). `failed` holds the URL that
@@ -188,7 +184,7 @@ export function LoadingCards({ count = 3, className, label = 'Memuat data' }) {
             </div>
           </div>
           <Skeleton className="h-14 rounded-xl" />
-          <Skeleton className="h-10 rounded-full" />
+          <Skeleton className="h-11 rounded-md" />
         </div>
       ))}
     </div>
@@ -233,7 +229,7 @@ export function EmptyState({ icon: Icon, media, title, children, action, classNa
           <Icon className="size-[30px]" aria-hidden />
         </span>
       )}
-      <h2 className="text-xl font-extrabold">{title}</h2>
+      <h2 className="text-[22px] leading-7 font-display">{title}</h2>
       {children && <div className="max-w-sm text-sm leading-[21px] text-muted-foreground">{children}</div>}
       {action}
     </div>

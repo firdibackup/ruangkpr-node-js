@@ -130,10 +130,11 @@ export function withDefaults(settings) {
 // ---------- fonts ----------
 
 // Google fonts with weights 400–800 (the UI uses 500–800) that read well in Indonesian and with rupiah figures.
-export const FONTS = ['Plus Jakarta Sans', 'Inter', 'Manrope', 'DM Sans', 'Poppins', 'Figtree', 'Outfit', 'Sora', 'Lexend', 'Nunito Sans', 'Work Sans', 'Montserrat']
+export const FONTS = ['Plus Jakarta Sans', 'Inter', 'Manrope', 'DM Sans', 'Poppins', 'Figtree', 'Outfit', 'Sora', 'Lexend', 'Nunito Sans', 'Work Sans', 'Montserrat', 'Newsreader']
 export const fontsUrl = (families) =>
   `https://fonts.googleapis.com/css2?${[...new Set(families)].map((f) => `family=${f.replaceAll(' ', '+')}:wght@400;500;600;700;800`).join('&')}&display=swap`
-const fontStack = (family) => `"${family}", system-ui, sans-serif`
+const SERIF = ['Newsreader']
+const fontStack = (family) => `"${family}", ${SERIF.includes(family) ? 'Georgia, serif' : 'system-ui, sans-serif'}`
 
 // ---------- settings → variables ----------
 

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
-import { CircleCheckIcon, CircleIcon } from 'lucide-react'
+import { ArrowRightIcon, CircleCheckIcon, CircleIcon } from 'lucide-react'
 import { Tabs as TabsPrimitive } from 'radix-ui'
+import { brand } from '@/brand/brand'
 import { api } from '@/data/api'
 import { useResource } from '@/lib/hooks'
 import { dateShort } from '@/lib/format'
@@ -11,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { PageHeader } from '@/components/layout/AppShell'
 import { PageTour } from '@/components/shared/PageTour'
 import { ConfirmDialog } from '@/components/shared/dialogs'
-import { EmptyState, ErrorPanel, Panel, PageSkeleton } from '@/components/shared/ui'
+import { ErrorPanel, Panel, PageSkeleton } from '@/components/shared/ui'
 import { activeApplication } from '@/domains/home/selectHomeState'
 import { KprSwitch } from '@/domains/applications/KprSwitch'
 import { deriveMortgage } from './derive'
@@ -29,12 +30,11 @@ export function MyKprResolver() {
 
   return (
     <>
-      <PageHeader title="My KPR" subtitle={draft ? 'Pengaturan KPR kamu belum selesai.' : 'Belum ada pengajuan atau KPR yang dipantau.'} />
+      <PageHeader title="KPR Saya" subtitle={draft ? 'Pengaturan KPR kamu belum selesai.' : 'Belum ada pengajuan atau KPR yang dipantau.'} />
       {draft ? (
         <Panel className="max-w-[720px] gap-5 sm:p-7">
           <div className="flex flex-col gap-1.5">
-            <span className="w-fit rounded-full bg-muted px-3 py-1 text-xs font-extrabold text-muted-foreground">Draft Pantau KPR</span>
-            <h2 className="text-[22px] font-extrabold">Lanjutkan pengaturan KPR kamu</h2>
+            <h2 className="text-[26px] leading-8 font-display">Lanjutkan pengaturan KPR kamu</h2>
             <p className="text-[13px] text-muted-foreground">Terakhir disimpan {dateShort(draft.updatedAt ?? draft.createdAt)}</p>
           </div>
           <ol className="flex flex-col gap-1">
@@ -52,9 +52,10 @@ export function MyKprResolver() {
           </ol>
           <div className="flex flex-wrap gap-3">
             <Button size="md" onClick={() => navigate(`/monitoring/setup/${draftStep}`)}>
-              Lanjutkan Pengaturan
+              Lanjutkan pengaturan
+              <ArrowRightIcon aria-hidden />
             </Button>
-            <Button size="md" variant="neutral" className="text-danger" onClick={() => setConfirm(true)}>
+            <Button size="md" variant="destructive-soft" onClick={() => setConfirm(true)}>
               Hapus data
             </Button>
           </div>
@@ -72,43 +73,34 @@ export function MyKprResolver() {
           />
         </Panel>
       ) : (
-        <EmptyState
-          media={
-            // The drawing sits on near-white with ground cut at the sides: brightness lifts it to card white,
-            // the mask fades the cut, and the negative margins absorb its built-in whitespace.
-            <img
-              src="/brand/no-kpr-page.webp"
-              alt=""
-              width={1448}
-              height={1086}
-              decoding="async"
-              className="-mt-4 -mb-3 h-auto w-full max-w-[340px] brightness-[1.02] [mask-image:linear-gradient(90deg,transparent,black_10%,black_90%,transparent)] sm:max-w-[380px]"
-            />
-          }
-          title="Belum ada KPR atau pengajuan"
-          action={
-            <div className="flex flex-wrap justify-center gap-3">
+        <section className="flex flex-col overflow-hidden rounded-card bg-secondary">
+          <img src={brand.art.house} alt="" width={1400} height={467} decoding="async" className="h-[180px] w-full object-cover object-center sm:h-[260px]" />
+          <div className="flex flex-col items-start gap-3 p-5 sm:p-8">
+            <h2 className="text-[28px] leading-9 font-display sm:text-[32px]">Belum ada KPR atau pengajuan</h2>
+            <p className="max-w-[520px] text-sm leading-[22px] text-muted-foreground">Tambahkan KPR yang sudah berjalan untuk dipantau, atau pilih produk di Beranda untuk mulai mengajukan.</p>
+            <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
               <Button asChild size="md">
-                <Link to="/">Mulai Pengajuan</Link>
+                <Link to="/monitoring/intro">
+                  Pantau KPR saya
+                  <ArrowRightIcon aria-hidden />
+                </Link>
               </Button>
               <Button asChild size="md" variant="outline">
-                <Link to="/monitoring/intro">Pantau KPR Saya</Link>
+                <Link to="/">Mulai pengajuan</Link>
               </Button>
             </div>
-          }
-        >
-          Pilih produk di Home untuk mengajukan KPR, atau tambahkan KPR yang sudah berjalan untuk dipantau.
-        </EmptyState>
+          </div>
+        </section>
       )}
     </>
   )
 }
 
 const TABS = [
-  ['overview', 'Overview'],
-  ['payment', 'Payment'],
-  ['rate', 'Rate'],
-  ['property', 'Property'],
+  ['overview', 'Ringkasan'],
+  ['payment', 'Pembayaran'],
+  ['rate', 'Bunga'],
+  ['property', 'Properti'],
 ]
 
 // Local tabs Overview/Payment/Rate/Property (PRD §12.1) — no new sidebar items.
@@ -129,9 +121,9 @@ export function MyKprLayout() {
       <PageHeader title="KPR Saya" subtitle={`${m.bankName} · KPR ${m.scheme === 'sharia' ? 'Syariah' : 'Konvensional'}`} actions={<PageTour id="my-kpr" seen={snap.toursSeen} />} />
       {hasApp && <KprSwitch current="mortgage" />}
       <TabsPrimitive.Root value={tab} onValueChange={(v) => navigate(`/my-kpr/${v}`)} className="flex flex-col gap-5">
-        <TabsPrimitive.List aria-label="Detail KPR" className="relative flex w-full max-w-full gap-1 self-start overflow-x-auto rounded-full border border-border bg-card p-1 sm:w-fit">
+        <TabsPrimitive.List aria-label="Detail KPR" className="relative grid w-full grid-cols-[auto_auto_auto_auto] gap-0.5 rounded-xl border border-border bg-card p-1 sm:flex sm:gap-1">
           {TABS.map(([k, label]) => (
-            <TabsPrimitive.Trigger key={k} value={k} data-tour={`tab-${k}`} className="h-11 shrink-0 rounded-full px-[22px] text-sm font-bold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/40 data-[state=active]:bg-primary data-[state=active]:text-white">
+            <TabsPrimitive.Trigger key={k} value={k} data-tour={`tab-${k}`} className="h-11 rounded-lg px-1 text-[13px] font-semibold text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-[state=active]:bg-secondary data-[state=active]:font-bold data-[state=active]:text-primary sm:px-5 sm:text-sm">
               {label}
             </TabsPrimitive.Trigger>
           ))}

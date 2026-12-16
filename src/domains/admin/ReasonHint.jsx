@@ -24,7 +24,7 @@ const EXAMPLES = {
   'config.coverLetter': 'Identitas kantor pada default surat pengantar diperbarui setelah diverifikasi oleh penanggung jawab kantor pada [tanggal].',
   'config.support': 'Kontak CS diperbarui setelah nomor WhatsApp dan link konsultasi diuji serta dikonfirmasi aktif oleh tim layanan pada [tanggal].',
   'brand.publish': 'Identitas visual diperbarui sesuai panduan brand [referensi]. Logo, warna, dan keterbacaan sudah diperiksa melalui pratinjau.',
-  'brand.reset': 'Hasil peninjauan menunjukkan tampilan brand terbaru belum sesuai panduan [referensi]. Tampilan dikembalikan ke bawaan Maxi.',
+  'brand.reset': 'Hasil peninjauan menunjukkan tampilan brand terbaru belum sesuai panduan [referensi]. Tampilan dikembalikan ke bawaan Mexi.',
   'health.publish': 'Parameter KPR Health disesuaikan berdasarkan evaluasi [referensi]. Hasil pratinjau dampak sudah diperiksa dan dikonfirmasi oleh tim.',
   'health.rollback': 'Evaluasi [referensi] menemukan parameter pada versi aktif belum sesuai. Versi sebelumnya sudah ditinjau dan dipulihkan sebagai versi baru.',
   'accountArchive.delete': 'Arsip dihapus berdasarkan [dasar penghapusan]. Kelayakan penghapusan telah diperiksa dengan referensi [referensi jika ada].',

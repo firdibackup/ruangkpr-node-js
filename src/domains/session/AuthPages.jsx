@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeftIcon, CircleAlertIcon } from "lucide-react";
@@ -6,7 +6,7 @@ import { FcGoogle } from "react-icons/fc";
 import { api, demoEnabled, exitDemo, isDemo, isMock, startDemo, DEMO_PASSWORD } from "@/data/api";
 import { useCountdown, useForm } from "@/lib/hooks";
 import { Button } from "@/components/ui/button";
-import { Brand, PageHeader } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/layout/AppShell";
 import { CheckboxField, PasswordField, TextField } from "@/components/shared/fields";
 import { LegalLinks, PrivacyNotice } from "@/domains/legal/LegalPages";
 import { Panel, Spinner } from "@/components/shared/ui";
@@ -22,48 +22,111 @@ import {
   validateWelcome,
 } from "./validation";
 import { brand } from "@/brand/brand";
+import { logoOf, useLiveBrand } from "@/brand/live";
 
-function AuthLayout({ children }) {
+// The house silhouette of mexi.id, drawn as a dashed line.
+const HOUSE = "M88 7Q100 -2 112 7L191 70Q199 77 199 88V193Q199 209 183 209H17Q1 209 1 193V88Q1 77 9 70Z";
+
+function HouseOutline({ className }) {
+  const id = useId();
   return (
-    <div className="flex min-h-dvh hero-gradient p-2 sm:p-4">
-      <div className="flex min-w-0 flex-1 flex-col gap-6 rounded-[26px] bg-card px-5 py-5 sm:px-10 sm:pt-7 sm:pb-6">
-        <div className="flex items-center justify-between gap-4">
-          <Brand />
-          <span className="text-[13px] font-semibold text-muted-foreground">
-            Butuh bantuan? {brand.supportEmail}
-          </span>
-        </div>
-        <div className="grid flex-1 grid-cols-1 items-stretch gap-10 lg:grid-cols-2 lg:gap-16">
-          <div className="relative hidden flex-col justify-end overflow-hidden rounded-[22px] bg-muted p-9 lg:flex">
-            <img
-              src="/brand/cover-auth.webp"
-              alt=""
-              className="absolute inset-0 size-full object-cover"
-            />
-            <div
-              className="absolute inset-0 bg-linear-to-t from-inverse/90 from-0% via-inverse/60 via-35% to-transparent to-65%"
+    <svg
+      viewBox="-2 -2 204 214"
+      preserveAspectRatio="none"
+      fill="none"
+      className={`absolute overflow-visible text-cta ${className}`}
+    >
+      <mask id={id} maskUnits="userSpaceOnUse" x="-10" y="-10" width="220" height="230">
+        <path d={HOUSE} pathLength={1} stroke="white" strokeWidth="10" className="auth-draw" />
+      </mask>
+      <path
+        d={HOUSE}
+        mask={`url(#${id})`}
+        stroke="currentColor"
+        strokeWidth="1.75"
+        strokeDasharray="5 5"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
+
+// Dark panel with a row of houses standing on its lower edge: beside the form on desktop, under it on a phone.
+function AuthScene() {
+  return (
+    <aside className="p-3 lg:sticky lg:top-0 lg:h-dvh">
+      <div className="relative flex h-[25rem] flex-col overflow-hidden rounded-card bg-inverse p-7 text-inverse-foreground sm:h-[30rem] lg:h-full lg:min-h-[34rem] lg:p-12">
+        <p className="font-heading text-[2rem] leading-[1.1] tracking-[-0.02em] sm:text-[2.75rem] xl:text-[3.5rem]">
+          Semua tentang
+          <br />
+          KPR kamu.
+          <br />
+          <span className="relative inline-block">
+            Satu tempat.
+            <svg
+              viewBox="0 0 300 14"
+              preserveAspectRatio="none"
+              fill="none"
               aria-hidden
-            />
-            <div className="relative flex flex-col gap-[18px]">
-              <p className="text-[46px] leading-[52px] font-extrabold tracking-[-1.4px] text-white">
-                Semua tentang
-                <br />
-                KPR kamu. Satu tempat.
-              </p>
-              <p className="max-w-[440px] text-[15px] leading-[23px] text-white/85">
-                Dari rencana rumah pertama sampai mengelola cicilan, lanjutkan
-                perjalananmu di sini.
-              </p>
-            </div>
+              className="absolute -bottom-1.5 left-0 h-2.5 w-full text-cta"
+            >
+              <path
+                d="M3 10C70 3 190 2 268 8C282 9.5 291 10 296 7"
+                stroke="currentColor"
+                strokeWidth="4.5"
+                strokeLinecap="round"
+              />
+            </svg>
+          </span>
+        </p>
+        <p className="mt-5 max-w-[42ch] text-[15px] leading-6 text-inverse-foreground/80 lg:text-base">
+          Dari rencana rumah pertama sampai mengelola cicilan, lanjutkan
+          perjalananmu di sini.
+        </p>
+        <div className="absolute inset-x-7 -bottom-3 h-[46%] sm:right-auto sm:w-[28rem] sm:h-[54%] lg:inset-x-12 lg:h-[56%] lg:w-auto" aria-hidden>
+          <div className="auth-house absolute bottom-0 left-0 h-[62%] w-[30%] overflow-hidden bg-secondary">
+            <img src="/brand/auth-ayah-anak.webp" alt="" className="auth-photo size-full object-cover object-[35%_50%]" />
           </div>
-          <div className="flex min-w-0 flex-col items-center justify-center py-6">
-            <main className="flex w-full max-w-[440px] flex-col gap-6">
-              {children}
-              <LegalLinks />
-            </main>
+          <HouseOutline className="right-[16%] bottom-0 h-full w-[49%]" />
+          <div className="auth-house absolute right-[19%] bottom-0 h-[93%] w-[46%] overflow-hidden bg-secondary">
+            <img src="/brand/auth-pasangan.webp" alt="" className="auth-photo size-full object-cover" />
           </div>
+          <HouseOutline className="right-0 bottom-0 h-[38%] w-[13%]" />
         </div>
       </div>
+    </aside>
+  );
+}
+
+function AuthLayout({ children }) {
+  // A logo uploaded at /admin/brand wins over the bundled one.
+  const live = logoOf(useLiveBrand());
+  return (
+    <div data-auth className="grid min-h-dvh grid-cols-1 bg-background text-foreground lg:grid-cols-2">
+      <div className="flex min-w-0 flex-col px-5 sm:px-10">
+        <header className="flex min-h-18 items-center justify-between gap-4">
+          <a href={brand.site} className="flex min-h-11 shrink-0 items-center">
+            <img
+              src={live}
+              alt={brand.name}
+              width={1442}
+              height={451}
+              className="h-9 w-auto"
+            />
+          </a>
+          <a
+            href={`mailto:${brand.supportEmail}`}
+            className="flex min-h-11 items-center text-right text-sm font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            Butuh bantuan?
+          </a>
+        </header>
+        <main className="mx-auto my-auto flex w-full max-w-[420px] flex-col gap-5 py-6">{children}</main>
+        <div className="pb-2">
+          <LegalLinks />
+        </div>
+      </div>
+      <AuthScene />
     </div>
   );
 }
@@ -88,10 +151,10 @@ function AuthHeading({ badge, title, children }) {
           {badge}
         </span>
       )}
-      <h1 className="text-[32px] leading-[38px] font-extrabold tracking-[-0.7px]">
+      <h1 className="text-[2.75rem] leading-[1.08] tracking-[-0.02em]">
         {title}
       </h1>
-      <p className="text-sm leading-[21px] text-muted-foreground">{children}</p>
+      <p className="text-base leading-6 text-muted-foreground">{children}</p>
     </div>
   );
 }
@@ -342,7 +405,7 @@ export function LoginPage() {
   return (
     <AuthLayout>
       <AuthHeading title="Masuk">
-        Masuk ke akun {brand.name} kamu untuk melanjutkan.
+        Masuk ke akun kamu untuk melanjutkan.
       </AuthHeading>
       <GoogleSignIn onError={setApiError} />
       <form onSubmit={onSubmit} noValidate className="flex flex-col gap-[18px]">
@@ -354,7 +417,7 @@ export function LoginPage() {
           autoComplete="email"
           {...form.bind("email")}
         />
-        <div className="flex flex-col">
+        <div className="relative">
           <PasswordField
             label="Password"
             autoComplete="current-password"
@@ -362,13 +425,13 @@ export function LoginPage() {
           />
           <Link
             to="/forgot-password"
-            className="ml-auto flex min-h-11 items-center text-[13px] font-bold text-primary"
+            className="absolute -top-3 right-0 flex min-h-11 items-center text-sm font-bold text-primary underline-offset-4 hover:underline"
           >
             Lupa password?
           </Link>
         </div>
         {isMock && (
-          <span className="-mt-2 text-xs text-muted-foreground">
+          <span className="text-xs text-muted-foreground">
             Mode demo: akun contoh memakai password {DEMO_PASSWORD}.
           </span>
         )}
