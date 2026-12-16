@@ -18,7 +18,7 @@ Untuk SMTP Auth yang aktif di VPS, pasang ulang `templates/otp.html` dan `templa
 
 ## Nama Mexi (2026-12-16)
 
-Migrasi `20261216090000_mexi_articles.sql` mengganti Maxi menjadi Mexi pada dua artikel bawaan. Email (template, subjek, nama pengirim, fungsi database) sengaja belum diubah dan masih memakai nama Maxi.
+Migrasi `20261216090000_mexi_articles.sql` mengganti nama lama (RuangKPR atau Maxi) menjadi Mexi pada dua artikel bawaan. Sudah dijalankan di VPS pada 2026-12-16. Email (template, subjek, nama pengirim, fungsi database) sengaja belum diubah: fungsi email di VPS masih memakai nama RuangKPR, karena `20261023040319_maxi_brand.sql` belum pernah dijalankan di sana.
 
 Backend: Supabase self-hosted (Docker) di VPS, API `https://ruang-kpr.firdiaudi.my.id`.
 Desain lengkap: `docs/superpowers/specs/2026-10-09-supabase-backend-design.md`.
