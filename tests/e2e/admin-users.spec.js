@@ -43,7 +43,7 @@ test('admin opens a KPR from the user profile and sees its full detail', async (
   // The user's own dashboard widgets and gauges, drawn from the same data.
   await expect(page.getByRole('img', { name: /^KPR Health \d+ dari 100/ })).toBeVisible()
   await expect(page.getByRole('img', { name: /^Rasio cicilan \d+%/ })).toBeVisible()
-  for (const name of ['Perjalanan KPR', 'Proyeksi Sisa Pokok', 'Komposisi Cicilan', 'Dampak Floating', 'Grafik Amortisasi']) {
+  for (const name of ['Perjalanan KPR', 'Sisa pokok', 'Komposisi cicilan', 'Dampak bunga mengambang', 'Grafik amortisasi']) {
     await expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
   }
   await expect(page.getByRole('table', { name: 'Jadwal amortisasi per tahun' })).toBeVisible()
@@ -99,7 +99,7 @@ test('a finance edit tells the admin which figures were recalculated', async ({ 
   // The admin edit, old → new, above the user's own earlier edits.
   const history = page.getByRole('list', { name: 'Riwayat perubahan', exact: true })
   await expect(history.getByRole('listitem').first()).toContainText('Penghasilan bulanan: Rp16.000.000 → Rp20.000.000')
-  await expect(history.getByRole('listitem').first()).toContainText('oleh Admin Maxi')
+  await expect(history.getByRole('listitem').first()).toContainText('oleh Admin Mexi')
   await expect(history).toContainText('Nomor ponsel: 081200000100 → 081200000105')
   await expect(history).toContainText('oleh Sari Wulandari (user)')
 })

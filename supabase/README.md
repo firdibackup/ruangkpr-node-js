@@ -16,6 +16,10 @@ Migrasi `20261023040319_maxi_brand.sql` mengganti presentasi email (nama pengiri
 
 Untuk SMTP Auth yang aktif di VPS, pasang ulang `templates/otp.html` dan `templates/recovery.html`, ubah subjek confirmation/recovery menjadi Maxi, serta nama tampilan pengirim SMTP menjadi Maxi. Sesuaikan nama aplikasi di layar consent Google menjadi Maxi. Email CS tetap `cs@ruangkpr.id` selama transisi.
 
+## Nama Mexi (2026-12-16)
+
+Migrasi `20261216090000_mexi_articles.sql` mengganti Maxi menjadi Mexi pada dua artikel bawaan. Email (template, subjek, nama pengirim, fungsi database) sengaja belum diubah dan masih memakai nama Maxi.
+
 Backend: Supabase self-hosted (Docker) di VPS, API `https://ruang-kpr.firdiaudi.my.id`.
 Desain lengkap: `docs/superpowers/specs/2026-10-09-supabase-backend-design.md`.
 

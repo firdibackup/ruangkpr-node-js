@@ -26,7 +26,7 @@ export function CalculatorHandoffPage() {
           window.history.replaceState(window.history.state, '', '/from-calculator')
         }
         const saved = sessionStorage.getItem(HANDOFF_KEY)
-        if (!saved) throw new Error('Data simulasi tidak ditemukan. Buka kembali dari kalkulator Maxi.')
+        if (!saved) throw new Error('Data simulasi tidak ditemukan. Buka kembali dari kalkulator Mexi.')
         const handoff = parseCalculatorHandoff(saved)
         if (session.status !== 'authenticated') {
           navigate(({ pending: '/verify', recovery: '/reset-password', onboarding: '/welcome' })[session.status] ?? '/login', { replace: true })
@@ -44,7 +44,7 @@ export function CalculatorHandoffPage() {
   }, [navigate, search, session])
 
   return <main className="mx-auto flex min-h-dvh max-w-lg flex-col justify-center gap-5 px-6">
-    <h1 className="text-2xl font-bold">{error ? 'Simulasi belum dilanjutkan' : 'Menyiapkan simulasi kamu…'}</h1>
+    <h1 className="text-2xl font-display">{error ? 'Simulasi belum dilanjutkan' : 'Menyiapkan simulasi kamu…'}</h1>
     {error ? <>
       <p role="alert" className="text-sm leading-6 text-muted-foreground">{error}</p>
       <Button onClick={() => window.location.reload()}>Coba lagi</Button>
