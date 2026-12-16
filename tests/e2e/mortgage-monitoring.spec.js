@@ -23,27 +23,27 @@ async function fillKprStep(page) {
 
 async function activate(page) {
   await page.getByRole('checkbox', { name: 'Data yang saya masukkan benar' }).check()
-  await page.getByRole('button', { name: 'Aktifkan Pemantauan KPR' }).click()
+  await page.getByRole('button', { name: 'Aktifkan pemantauan KPR' }).click()
   await expect(page.getByRole('heading', { name: 'Pemantauan KPR aktif' })).toBeVisible()
 }
 
 // KPR Health unlocks on Home with penghasilan only; the pop-up asks nothing else.
 async function fillIncome(page) {
-  await page.getByRole('button', { name: 'Isi Penghasilan' }).first().click()
+  await page.getByRole('button', { name: 'Isi penghasilan' }).first().click()
   const dialog = page.getByRole('dialog', { name: 'Isi penghasilan' })
   const income = dialog.getByLabel('Penghasilan bulanan')
-  await dialog.getByRole('button', { name: 'Simpan Penghasilan' }).click()
+  await dialog.getByRole('button', { name: 'Simpan penghasilan' }).click()
   await expect(income).toHaveAttribute('aria-invalid', 'true')
   await expect(income).toBeFocused()
   await income.fill('15000000')
-  await dialog.getByRole('button', { name: 'Simpan Penghasilan' }).click()
+  await dialog.getByRole('button', { name: 'Simpan penghasilan' }).click()
   await expect(dialog).toBeHidden()
 }
 
-test('monitoring: 2-step setup (Data KPR → Reminder) → locked widgets unlock → payment → amortization; no application created', async ({ page }) => {
+test('monitoring: 2-step setup (Data KPR → Pengingat) → locked widgets unlock → payment → amortization; no application created', async ({ page }) => {
   await useScenario(page, 'fresh', '/')
-  await page.getByRole('link', { name: /Pantau KPR Saya/ }).click()
-  await page.getByRole('button', { name: 'Mulai Tambahkan KPR' }).click()
+  await page.getByRole('link', { name: /Pantau KPR saya/ }).click()
+  await page.getByRole('button', { name: 'Tambahkan KPR' }).click()
   await expect(page).toHaveURL(/monitoring\/setup\/1/)
   await expect(page.getByText('Bagian 1 dari 2 · Data KPR')).toBeVisible()
   await expect(page.getByText('0% selesai.', { exact: true })).toBeAttached()
@@ -51,7 +51,7 @@ test('monitoring: 2-step setup (Data KPR → Reminder) → locked widgets unlock
   await page.goto('/')
   await expect(page.getByText('Lanjutkan pengaturan KPR kamu')).toHaveCount(0)
   await page.goto('/monitoring/intro')
-  await page.getByRole('button', { name: 'Mulai Tambahkan KPR' }).click()
+  await page.getByRole('button', { name: 'Tambahkan KPR' }).click()
 
   // Step 1 is required: an empty submit stops on the errors.
   await save(page)
@@ -65,15 +65,15 @@ test('monitoring: 2-step setup (Data KPR → Reminder) → locked widgets unlock
   await expect(page.getByRole('radio', { name: /Sudah floating/ })).toHaveAttribute('aria-checked', 'true')
   await fillKprStep(page)
 
-  // Straight to Reminder: profile and property data are filled later, from Home.
+  // Straight to Pengingat: profile and property data are filled later, from Home.
   await expect(page).toHaveURL(/setup\/2$/)
-  await expect(page.getByText('Bagian 2 dari 2 · Reminder')).toBeVisible()
+  await expect(page.getByText('Bagian 2 dari 2 · Pengingat')).toBeVisible()
   await expect(page.getByText('95% selesai.')).toBeAttached()
   const payment = page.getByRole('group', { name: 'Pembayaran bulanan' })
   await expect(payment.getByRole('checkbox', { name: 'H-7' })).toHaveAttribute('aria-checked', 'true')
   await expect(payment.getByRole('checkbox', { name: 'Hari-H' })).toHaveAttribute('aria-checked', 'false')
-  await expect(page.getByRole('group', { name: 'Masa fixed berakhir' }).getByRole('checkbox', { name: 'H-90' })).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByRole('checkbox', { name: /WhatsApp/ })).toHaveAttribute('aria-disabled', 'true')
+  await expect(page.getByRole('group', { name: 'Bunga tetap berakhir' }).getByRole('checkbox', { name: 'H-90' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('switch', { name: /WhatsApp/ })).toBeDisabled()
   await expect(page.getByRole('heading', { name: 'Bunga', exact: true })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Properti', exact: true })).toHaveCount(0) // summary is KPR data only
   await activate(page)
@@ -81,26 +81,26 @@ test('monitoring: 2-step setup (Data KPR → Reminder) → locked widgets unlock
   await page.getByRole('button', { name: 'Lihat Dashboard' }).click()
   await expect(page.getByRole('dialog')).toBeHidden()
 
-  await expect(page.getByText('Fixed rate berakhir 85 hari lagi')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Bunga tetap berakhir 85 hari lagi' })).toBeVisible()
   // KPR Health waits for penghasilan, Peluang also for the property value; the old property banner is gone.
-  await expect(page.getByRole('button', { name: 'Lengkapi Data Properti' })).toHaveCount(0)
-  await expect(page.getByText(/Lengkapi penghasilan dan nilai properti untuk melihat potensi/)).toBeVisible()
+  await expect(page.getByRole('button', { name: /lengkapi data properti/i })).toHaveCount(0)
+  await expect(page.getByText(/Lengkapi penghasilan dan nilai properti untuk melihat peluang/)).toBeVisible()
   // Locked cards blur an example of the whole card under a lock prompt; the example is never exposed as real data.
   await expect(page.getByRole('heading', { name: 'Buka peluang KPR kamu' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Buka KPR Health' })).toBeVisible()
   await expect(page.getByRole('img', { name: /KPR Health \d+ dari 100/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Eksplorasi Pilihan' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /^Bandingkan pilihan/ })).toHaveCount(0)
   for (const name of ['Peluang KPR', 'KPR Health']) {
     const body = page.getByRole('group', { name, exact: true }).locator(':scope > div:first-child > *')
     expect(await body.evaluate((el) => el.scrollHeight - el.clientHeight), name).toBeLessThanOrEqual(1) // fits its default cell
   }
-  // Locked cards wait below the KPR itself on the default board.
+  // The KPR's own figures lead the default board; Peluang waits below them.
   const top = async (name) => (await page.getByRole('group', { name, exact: true }).boundingBox()).y
-  expect(await top('KPR Saya')).toBeLessThan(await top('Peluang KPR'))
+  expect(await top('Proyeksi sisa pokok')).toBeLessThan(await top('Peluang KPR'))
   await expect(page.getByRole('link', { name: 'Lihat penyebab' })).toHaveCount(0)
   await fillIncome(page)
   await expect(page.getByRole('img', { name: /KPR Health \d+ dari 100/ })).toBeVisible()
-  await expect(page.getByText(/Lengkapi nilai properti untuk melihat potensi/)).toBeVisible()
+  await expect(page.getByText(/Lengkapi nilai properti untuk melihat peluang/)).toBeVisible()
   // KPR Health opens the same pop-up from the row's corner, without leaving the page.
   await page.goto('/my-kpr/health')
   // The ⓘ says what KPR Health is (and is not); each component shows its bands with the user's own marked.
@@ -110,7 +110,7 @@ test('monitoring: 2-step setup (Data KPR → Reminder) → locked widgets unlock
   await page.getByRole('button', { name: 'Cara menghitung Beban cicilan' }).click()
   await expect(page.getByRole('dialog').getByText(/· kamu$/)).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(page.getByText(/Skor sementara — lengkapi estimasi nilai properti/)).toBeVisible()
+  await expect(page.getByText(/Skor sementara: lengkapi .*nilai properti/)).toBeVisible()
   await page.getByRole('button', { name: 'Isi nilai properti' }).click()
   await expect(page.getByRole('dialog', { name: 'Data properti' })).toBeVisible()
   await expect(page).toHaveURL(/my-kpr\/health$/)
@@ -118,32 +118,28 @@ test('monitoring: 2-step setup (Data KPR → Reminder) → locked widgets unlock
   await expect(page.getByRole('dialog', { name: 'Data properti' })).toBeHidden()
   await page.goto('/')
   // Peluang opens the property pop-up right on Home; only the value is required.
-  await page.getByRole('button', { name: 'Isi Nilai Properti' }).click()
+  await page.getByRole('button', { name: 'Isi nilai properti' }).click()
   const property = page.getByRole('dialog', { name: 'Data properti' })
   const value = property.getByLabel('Estimasi nilai saat ini')
-  await property.getByRole('button', { name: 'Simpan Data Properti' }).click()
+  await property.getByRole('button', { name: 'Simpan data properti' }).click()
   await expect(value).toHaveAttribute('aria-invalid', 'true')
   await expect(property.getByLabel('Alamat')).not.toHaveAttribute('aria-invalid', 'true')
   await value.fill('850000000')
-  await property.getByRole('button', { name: 'Simpan Data Properti' }).click()
+  await property.getByRole('button', { name: 'Simpan data properti' }).click()
   await expect(property).toBeHidden()
-  await expect(page.getByRole('button', { name: /POTENSI REFINANCING/ })).toBeVisible() // the real tile, not the locked example
-  await expect(page.getByRole('button', { name: /POTENSI TAKE OVER/ })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Eksplorasi Pilihan' })).toBeVisible()
-  // Every field filled: the default board now leads with Peluang and Health, without a reload.
-  await expect.poll(async () => (await top('Peluang KPR')) < (await top('KPR Saya')) && (await top('KPR Health')) < (await top('KPR Saya'))).toBe(true)
-  await expect(page.locator('main canvas, main .recharts-surface')).toHaveCount(0) // default board has no charts; they are opt-in widgets (PRD §11.1)
-  await expect(page.getByRole('table', { name: /Cicilan berikutnya/ }).getByRole('row')).toHaveCount(4) // header + 3 cicilan
-  await expect(page.getByRole('link', { name: 'Lihat jadwal amortisasi' })).toHaveAttribute('href', '/my-kpr/amortization')
+  // The real tiles, not the locked example, without a reload.
+  await expect(page.getByRole('button', { name: 'Bandingkan pilihan: Peluang dana tambahan' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Bandingkan pilihan: Peluang Take Over' })).toBeVisible()
+  await expect(page.locator('main .recharts-surface')).toHaveCount(1) // only the balance curve; the other charts are opt-in widgets
 
   await page.goto('/my-kpr/property')
-  await page.getByRole('button', { name: 'Lengkapi Data Properti' }).click() // same pop-up as on Home
+  await page.getByRole('button', { name: 'Lengkapi data properti' }).click() // same pop-up as on Home
   await expect(page.getByRole('dialog', { name: 'Data properti' }).getByLabel('Estimasi nilai saat ini')).toHaveValue('850.000.000')
   await page.keyboard.press('Escape')
 
   // Titik lokasi: pasting coordinates needs no search call; Geoapify tiles and the static map are stubbed.
   await page.route('**/*.geoapify.com/**', (route) => route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64') }))
-  await page.getByRole('button', { name: 'Tandai Lokasi' }).click()
+  await page.getByRole('button', { name: 'Tandai lokasi' }).click()
   const located = page.getByRole('dialog', { name: 'Data properti' })
   await located.getByLabel('Kota / Kabupaten').fill('kota bek')
   await page.keyboard.press('Escape') // closes only the list
@@ -151,44 +147,44 @@ test('monitoring: 2-step setup (Data KPR → Reminder) → locked widgets unlock
   await located.getByLabel('Cari lokasi').fill('-6.2383, 106.9756')
   await located.getByRole('button', { name: 'Pakai titik ini' }).click()
   await expect(located.getByText('-6.238300, 106.975600')).toBeVisible()
-  await located.getByRole('button', { name: 'Simpan Data Properti' }).click()
+  await located.getByRole('button', { name: 'Simpan data properti' }).click()
   await expect(located).toBeHidden()
   await expect(page.getByRole('img', { name: 'Peta lokasi properti' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Buka di Google Maps' })).toHaveAttribute('href', 'https://www.google.com/maps/search/?api=1&query=-6.238300,106.975600')
   await page.goto('/my-kpr')
   await expect(page).toHaveURL(/my-kpr\/overview/) // no application was created
-  await page.getByRole('tab', { name: 'Payment' }).click()
-  await expect(page.getByText(/user-recorded/)).toBeVisible()
-  await page.getByRole('button', { name: 'Tandai Sudah Dibayar' }).click()
+  await page.getByRole('tab', { name: 'Pembayaran' }).click()
+  await expect(page.getByText(/kamu catat sendiri/)).toBeVisible()
+  await page.getByRole('button', { name: 'Tandai sudah dibayar' }).click()
   const markPaid = page.getByRole('dialog', { name: 'Tandai pembayaran' })
   await markPaid.locator('input[type=file]').setInputFiles(pdf('bukti-transfer.pdf'))
   await expect(markPaid.getByText('bukti-transfer.pdf')).toBeVisible()
   await markPaid.getByRole('button', { name: 'Simpan' }).click()
   await expect(markPaid).toHaveCount(0)
   await expect(page.getByText('bukti-transfer.pdf')).toBeVisible() // proof shows in history
-  await page.getByRole('button', { name: 'Lihat Jadwal Amortisasi' }).click()
-  await expect(page.getByText('Komposisi Pembayaran per Tahun')).toBeVisible()
-  await page.getByRole('link', { name: 'Lihat Jadwal Lengkap' }).click()
-  await expect(page.getByRole('columnheader', { name: 'Sisa Pokok' })).toBeVisible()
-  await page.getByLabel('Tahun').selectOption('2027')
-  await expect(page.getByText('Mulai periode floating — estimasi 9,00%')).toBeVisible()
+  await page.getByRole('link', { name: 'Lihat jadwal amortisasi' }).click()
+  await expect(page.getByRole('heading', { name: 'Pokok dan bunga per tahun' })).toBeVisible()
+  await page.getByRole('link', { name: 'Lihat jadwal lengkap' }).click()
+  await expect(page.getByRole('columnheader', { name: 'Sisa pokok' })).toBeVisible()
+  await page.getByRole('button', { name: /^Tahun 2027/ }).click()
+  await expect(page.getByText('Mulai bunga mengambang, estimasi 9,00%')).toBeVisible()
 })
 
 test('old setup draft resumes on the last step in the new 2-step language', async ({ page }) => {
   await useScenario(page, 'mortgage_setup_step_3', '/')
-  await expect(page.getByText('Bagian 2 dari 2 · Reminder')).toBeVisible()
-  await page.getByRole('button', { name: 'Lanjutkan Pengaturan' }).click()
+  await expect(page.getByText('Bagian 2 dari 2 · Pengingat')).toBeVisible()
+  await page.getByRole('button', { name: 'Lanjutkan pengaturan' }).click()
   await expect(page).toHaveURL(/monitoring\/setup\/2$/)
   await expect(page.getByText('Ringkasan data')).toBeVisible()
   await page.goto('/monitoring/setup/6?edit=review') // link from the old 6-step setup
   await expect(page).toHaveURL(/monitoring\/setup\/2$/)
   await page.goto('/my-kpr')
-  await expect(page.locator('main ol > li')).toHaveText([/Data KPR/, /Reminder/])
+  await expect(page.locator('main ol > li')).toHaveText([/Data KPR/, /Pengingat/])
 })
 
 test('penghasilan from the Take Over start fills Take Over; bank choices come first, data the setup skipped after the pick', async ({ page }) => {
   await useScenario(page, 'fresh', '/monitoring/intro')
-  await page.getByRole('button', { name: 'Mulai Tambahkan KPR' }).click()
+  await page.getByRole('button', { name: 'Tambahkan KPR' }).click()
   await fillKprStep(page)
   await activate(page)
   await page.getByRole('button', { name: 'Lihat Dashboard' }).click()
@@ -199,7 +195,7 @@ test('penghasilan from the Take Over start fills Take Over; bank choices come fi
   await expect(noIncome).toBeVisible()
   await fillIncome(page)
   await expect(noIncome).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Lihat Kondisi KPR' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Lihat kondisi KPR' })).toBeVisible()
   await page.goto('/')
 
   // The warning card's Take Over opens the bank list although data pribadi, pekerjaan and properti are still missing.
@@ -251,23 +247,23 @@ async function setClock(page, date) {
 test('sisa pokok: a payment mark changes nothing, a passed due date lowers it on every tab, labelled estimasi', async ({ page }) => {
   await useScenario(page, 'mortgage_active_normal', '/my-kpr/payment')
   // 22 Oct marked on 28 Sep: still to come, so the bank's figure stays.
-  await page.getByRole('button', { name: 'Tandai Sudah Dibayar' }).click()
+  await page.getByRole('button', { name: 'Tandai sudah dibayar' }).click()
   const dialog = page.getByRole('dialog', { name: 'Tandai pembayaran' })
   await dialog.getByRole('button', { name: 'Simpan' }).click()
   await expect(dialog).toHaveCount(0)
-  await page.getByRole('tab', { name: 'Overview' }).click()
+  await page.getByRole('tab', { name: 'Ringkasan' }).click()
   const summary = page.getByRole('region', { name: 'Ringkasan KPR' })
   await expect(summary).toContainText('Rp517.584.453')
   await expect(summary).toContainText('187 bulan')
   await expect(summary).toContainText('Apr 2042')
-  await expect(summary.getByText('estimasi', { exact: true })).toHaveCount(0)
+  await expect(summary.getByRole('heading', { name: /^Sisa pokok/ })).toHaveText('Sisa pokok')
 
   await setClock(page, '2026-10-23') // the day after that due date
   await expect(summary).toContainText('Rp515.829.391')
   await expect(summary).toContainText('186 bulan')
   await expect(summary).toContainText('Apr 2042') // the payoff date does not slide a month
-  await expect(summary.getByText('estimasi', { exact: true })).toBeVisible()
-  await page.getByRole('tab', { name: 'Property' }).click()
+  await expect(summary.getByRole('heading', { name: /^Sisa pokok/ })).toHaveText('Sisa pokok (estimasi)')
+  await page.getByRole('tab', { name: 'Properti' }).click()
   await expect(page.getByRole('region', { name: 'Properti' })).toContainText('Rp515.829.391')
 })
 
@@ -277,15 +273,15 @@ const ddOf = (page, label) => page.locator('dt', { hasText: label }).locator('xp
 test('after the fixed period: rate, cicilan and the Health ratio follow the floating estimate, labelled estimasi', async ({ page }) => {
   await useScenario(page, 'mortgage_active_h90', '/my-kpr/rate')
   await setClock(page, '2027-01-05') // fixed 5,50% ended 22 Dec 2026; floating estimate 9,00%
-  await expect(page.locator('main')).toContainText('9,00% Floating')
-  await expect(page.locator('main')).not.toContainText('5,50% Floating')
-  await page.getByRole('tab', { name: 'Overview' }).click()
-  await expect(ddOf(page, 'Bunga')).toHaveText('9,00% Floating')
-  await page.getByRole('tab', { name: 'Payment' }).click()
+  await expect(page.locator('main')).toContainText('Bunga mengambang · 9,00%')
+  await expect(page.locator('main')).not.toContainText('Bunga mengambang · 5,50%')
+  await page.getByRole('tab', { name: 'Ringkasan' }).click()
+  await expect(ddOf(page, 'Bunga')).toContainText('9,00% Mengambang')
+  await page.getByRole('tab', { name: 'Pembayaran' }).click()
   // The amount due equals that installment's pokok + bunga.
-  const due = money(await page.getByText('Pembayaran berikutnya').locator('xpath=following-sibling::span[1]').innerText())
-  const pokok = money(await ddOf(page, /^Pokok bulan/).innerText())
-  const bunga = money(await ddOf(page, /^Bunga bulan/).innerText())
+  const due = money(await page.getByRole('heading', { name: 'Pembayaran berikutnya' }).locator('xpath=following-sibling::span[1]').innerText())
+  const pokok = money(await ddOf(page, /^Pokok$/).innerText())
+  const bunga = money(await ddOf(page, /^Bunga$/).innerText())
   expect(due).toBe(pokok + bunga)
   await page.goto('/my-kpr/health') // seeded income 15 jt, other installments 1,5 jt
   const ratio = (Math.round(((due + 1_500_000) / 15_000_000) * 1000) / 10).toLocaleString('id-ID', { minimumFractionDigits: 1 })
@@ -294,11 +290,14 @@ test('after the fixed period: rate, cicilan and the Health ratio follow the floa
 
 test('Home schedule widget starts where the full schedule does, even with the next month marked early', async ({ page }) => {
   await useScenario(page, 'mortgage_active_normal', '/my-kpr/payment')
-  await page.getByRole('button', { name: 'Tandai Sudah Dibayar' }).click() // 22 Oct, marked on 28 Sep
+  await page.getByRole('button', { name: 'Tandai sudah dibayar' }).click() // 22 Oct, marked on 28 Sep
   const dialog = page.getByRole('dialog', { name: 'Tandai pembayaran' })
   await dialog.getByRole('button', { name: 'Simpan' }).click()
   await expect(dialog).toHaveCount(0)
   await page.goto('/')
+  await page.getByRole('button', { name: 'Atur dashboard' }).click() // the schedule is opt-in while Peluang fills the board
+  await page.getByRole('button', { name: 'Tambah widget' }).click()
+  await page.getByRole('button', { name: 'Tambah Jadwal amortisasi' }).click()
   const table = page.getByRole('table', { name: /Cicilan berikutnya/ })
   await expect(table.getByRole('row').nth(1)).toContainText('Okt 2026')
   await expect(page.getByText('Sisa 187 cicilan')).toBeVisible() // the same count as Sisa Tenor
@@ -306,7 +305,7 @@ test('Home schedule widget starts where the full schedule does, even with the ne
 
 test('bank figures that do not fit the cicilan get a warning in the setup', async ({ page }) => {
   await useScenario(page, 'fresh', '/monitoring/intro')
-  await page.getByRole('button', { name: 'Mulai Tambahkan KPR' }).click()
+  await page.getByRole('button', { name: 'Tambahkan KPR' }).click()
   await page.getByLabel('Bank', { exact: true }).selectOption('Bank ABC')
   await page.getByLabel('Jumlah pinjaman awal').fill('600000000')
   await page.getByLabel('Cicilan bulanan saat ini').fill('2751549')
@@ -349,26 +348,26 @@ test('warning & partial states: H-90 warning is first, partial rate shows no fak
 
   // Peluang tiles also open the bank list directly.
   await page.goto('/')
-  await page.getByRole('button', { name: /POTENSI REFINANCING/ }).click()
+  await page.getByRole('button', { name: 'Bandingkan pilihan: Peluang dana tambahan' }).click()
   await expect(page).toHaveURL(/optimize\/programs$/)
   await expect(page.getByRole('heading', { name: 'Pilihan Refinancing + Top-up' })).toBeVisible()
   await page.goto('/')
-  await page.getByRole('button', { name: /POTENSI TAKE OVER/ }).click()
+  await page.getByRole('button', { name: 'Bandingkan pilihan: Peluang Take Over' }).click()
   await expect(page).toHaveURL(/optimize\/programs$/)
   await expect(page.getByRole('heading', { name: 'Pilihan Take Over' })).toBeVisible()
 
   await page.goto('/')
   await page.getByRole('button', { name: 'Tetap di bank sekarang' }).click()
   const dialog = page.getByRole('alertdialog')
-  await expect(dialog).toContainText('fixed rate tinggal 60 hari')
-  await dialog.getByRole('button', { name: 'Ya, Sembunyikan' }).click()
+  await expect(dialog).toContainText('bunga tetap tinggal 60 hari')
+  await dialog.getByRole('button', { name: 'Ya, sembunyikan' }).click()
   await expect(page.getByText('Peringatan bunga · H-90')).toHaveCount(0)
   await page.reload()
-  await expect(page.getByText('POTENSI REFINANCING')).toBeVisible() // dashboard loaded
+  await expect(page.getByRole('heading', { name: 'Peluang dana tambahan' })).toBeVisible() // dashboard loaded
   await expect(page.getByText('Peringatan bunga · H-90')).toHaveCount(0) // hidden until H-60
 
   await useScenario(page, 'mortgage_active_h90', '/')
-  await page.getByRole('button', { name: 'Lihat Pilihan' }).click()
+  await page.getByRole('button', { name: 'Lihat perubahan bunga' }).click()
   await expect(page).toHaveURL(/my-kpr\/rate/)
   await expect(page.getByText('estimasi').first()).toBeVisible()
 
@@ -379,7 +378,7 @@ test('warning & partial states: H-90 warning is first, partial rate shows no fak
 
 test('explore without mortgage shows education only', async ({ page }) => {
   await useScenario(page, 'fresh', '/explore')
-  await expect(page.getByText('Edukasi')).toBeVisible()
-  await expect(page.getByRole('button', { name: /Take Over/ })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /Multiguna/ })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'Pelajari dulu' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Mulai (Take Over|Refinancing)/ })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: /Multiguna/ })).toHaveCount(0)
 })

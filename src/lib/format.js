@@ -158,7 +158,7 @@ export const PURPOSES = [
 ]
 export const GOALS = [
   { value: 'lower_payment', label: 'Cicilan bulanan lebih ringan' },
-  { value: 'longer_fixed', label: 'Fixed rate lebih lama' },
+  { value: 'longer_fixed', label: 'Bunga tetap lebih lama' },
   { value: 'shorter_tenor', label: 'Tenor lebih pendek' },
   { value: 'lower_interest', label: 'Total bunga lebih kecil' },
 ]

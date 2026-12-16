@@ -1,8 +1,8 @@
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { CheckIcon, ClockIcon, CloudCheckIcon, HandCoinsIcon, RepeatIcon, ShieldCheckIcon } from 'lucide-react'
+import { CheckIcon, ClockIcon, CloudCheckIcon, ShieldCheckIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { HouseIllustration } from '@/components/shared/HouseIllustration'
-import { Chip, ErrorPanel, Notice, PageSkeleton } from '@/components/shared/ui'
+import { brand } from '@/brand/brand'
+import { Chip, ErrorPanel, Notice, PageSkeleton, Panel } from '@/components/shared/ui'
 import { productName, resumePath } from '@/domains/applications/meta'
 import { OptimizeHeader, useOptimize } from './shared'
 
@@ -19,17 +19,17 @@ export function OptimizeIntro() {
   return (
     <>
       <OptimizeHeader title="Take Over & Top-up" subtitle="Pindah KPR ke bank lain, dengan atau tanpa dana tambahan." back="/" />
-      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <section className="flex flex-col gap-6 rounded-card bg-card p-6 shadow-card sm:p-8">
-          <Chip tone="info" icon={RepeatIcon}>
+      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+        <Panel className="gap-6 sm:p-8">
+          <Chip tone="info">
             {mode === 'topup' ? 'Refinancing + Top-up' : 'Take Over KPR'}
           </Chip>
           <div className="flex flex-col gap-2.5">
-            <h2 className="text-[28px] leading-9 font-extrabold tracking-[-0.5px] text-pretty">Pindahkan KPR ke bank yang lebih sesuai</h2>
-            <p className="max-w-[560px] text-[15px] leading-6 text-muted-foreground">Bandingkan KPR sekarang dengan program bank baru memakai biaya total dan break-even, bukan hanya bunga promo. Kamu juga bisa menambah dana (Top-up) dari nilai rumah — estimasi, tetap tergantung appraisal dan kelayakan.</p>
+            <h2 className="text-[32px] leading-10 font-display text-balance">Pindahkan KPR ke bank yang lebih sesuai</h2>
+            <p className="max-w-[560px] text-[15px] leading-6 text-muted-foreground">Bandingkan KPR sekarang dengan program bank baru memakai biaya total dan break-even, bukan hanya bunga promo. Kamu juga bisa menambah dana (Top-up) dari nilai rumah. Hasilnya estimasi, tetap tergantung appraisal dan kelayakan.</p>
           </div>
           <div className="flex flex-col gap-3">
-            <span className="text-[13px] font-extrabold text-muted-foreground">Yang perlu disiapkan</span>
+            <h3 className="text-sm font-bold">Yang perlu disiapkan</h3>
             {['Data KPR saat ini', 'Data properti', 'Data penghasilan dan cicilan lain', 'Dokumen KPR lama'].map((t) => (
               <span key={t} className="flex items-center gap-2.5 text-sm font-semibold">
                 <span className="flex size-6 items-center justify-center rounded-full bg-success-bg text-success" aria-hidden>
@@ -39,20 +39,17 @@ export function OptimizeIntro() {
               </span>
             ))}
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <dl className="grid grid-cols-1 gap-x-8 gap-y-4 border-t border-border pt-5 sm:grid-cols-2">
             {[
-              [RepeatIcon, 'Tanpa dana tambahan', 'Cari bunga, cicilan, atau tenor baru.'],
-              [HandCoinsIcon, 'Dengan Top-up', 'Lunasi KPR lama dan terima dana tambahan.'],
-            ].map(([Icon, t, dsc]) => (
-              <div key={t} className="flex flex-col gap-2 rounded-2xl bg-muted px-[18px] py-4">
-                <span className="flex items-center gap-2 text-sm font-extrabold text-primary">
-                  <Icon className="size-4" aria-hidden />
-                  {t}
-                </span>
-                <span className="text-[13px] leading-5 text-muted-foreground">{dsc}</span>
+              ['Tanpa dana tambahan', 'Cari bunga, cicilan, atau tenor baru.'],
+              ['Dengan Top-up', 'Lunasi KPR lama dan terima dana tambahan.'],
+            ].map(([t, dsc]) => (
+              <div key={t} className="flex flex-col gap-1">
+                <dt className="text-sm font-bold">{t}</dt>
+                <dd className="text-[13px] leading-5 text-muted-foreground">{dsc}</dd>
               </div>
             ))}
-          </div>
+          </dl>
           <div className="flex flex-wrap gap-[18px] text-[13px] text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <ClockIcon className="size-[15px]" aria-hidden />
@@ -84,14 +81,14 @@ export function OptimizeIntro() {
               Mulai
             </Button>
           )}
-        </section>
-        <div className="relative hidden min-h-[360px] overflow-hidden rounded-card shadow-card lg:block">
-          <HouseIllustration className="absolute inset-0 size-full" />
-          <div className="absolute inset-x-4 bottom-4 flex items-start gap-2.5 rounded-xl bg-white/95 px-4 py-3.5 text-primary">
-            <ShieldCheckIcon className="size-5 shrink-0" aria-hidden />
-            <span className="text-[13px] leading-5 font-semibold text-foreground">Data tidak dikirim ke bank sebelum kamu memilih satu program, memberi persetujuan, dan menekan Submit.</span>
-          </div>
-        </div>
+        </Panel>
+        <Panel tone="soft" className="hidden gap-0 overflow-hidden p-0 sm:p-0 lg:flex">
+          <img src={brand.art.takeover} alt="" width={1400} height={467} decoding="async" className="min-h-[320px] w-full flex-1 object-cover object-[47%_50%]" />
+          <p className="flex items-start gap-2.5 p-6 text-sm leading-[21px]">
+            <ShieldCheckIcon className="mt-0.5 size-5 shrink-0 text-link" aria-hidden />
+            Data tidak dikirim ke bank sebelum kamu memilih satu program, memberi persetujuan, dan menekan Submit.
+          </p>
+        </Panel>
       </div>
     </>
   )

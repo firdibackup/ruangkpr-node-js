@@ -1,16 +1,16 @@
-import { useId, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowRightIcon } from "lucide-react";
+import { useState } from "react";
 import {
   Area,
   AreaChart,
   Bar,
   BarChart,
+  CartesianGrid,
   Cell,
   Label,
   LabelList,
   Pie,
   PieChart,
+  ReferenceDot,
   ReferenceLine,
   Tooltip,
   XAxis,
@@ -20,13 +20,14 @@ import { addDays } from "@/calculations/dates";
 import {
   dateShort,
   monthYear,
+  percentProgress,
   percentRatio,
   rupiah,
   rupiahShort,
   signedRupiah,
 } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Panel } from "@/components/shared/ui";
+import { MoreLink, Panel } from "@/components/shared/ui";
 import {
   balanceProjection,
   nextPaymentSplit,
@@ -42,7 +43,8 @@ const TICK = { fontSize: "0.75em", fill: "var(--muted-foreground)" };
 const TOOLTIP = {
   borderRadius: 12,
   border: "1px solid var(--border)",
-  boxShadow: "var(--card-shadow)",
+  background: "var(--popover)",
+  color: "var(--popover-foreground)",
   fontSize: 13,
 };
 const CHART_AREA =
@@ -52,7 +54,7 @@ function Heading({ title, sub, children }) {
   return (
     <div className="flex items-start justify-between gap-3">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 className="text-lg font-extrabold">{title}</h2>
+        <h2 className="text-[22px] leading-7 font-display">{title}</h2>
         {sub && <p className="text-[13px] text-muted-foreground">{sub}</p>}
       </div>
       {children}
@@ -69,21 +71,49 @@ function Swatch({ color, label }) {
   );
 }
 
+// First and last year sit flush with the curve's ends, so neither is cut off.
+function EdgeTick({ x, y, payload, index, last }) {
+  return (
+    <text
+      x={x}
+      y={y}
+      dy="0.9em"
+      textAnchor={index === 0 ? "start" : index === last ? "end" : "middle"}
+      fill="white"
+      fontSize="0.75em"
+    >
+      {payload.value}
+    </text>
+  );
+}
+
+// The board's main figure, also on KPR Saya: today's balance and its way down to zero, on the ink panel.
 export function BalanceProjectionWidget({ m, d }) {
-  const gradient = `balance-${useId().replace(/[^\w-]/g, "")}`;
   const points = balanceProjection(d);
   const fixedYear =
     d.mode === "normal" || d.mode === "warning"
       ? m.fixedUntil?.slice(0, 4)
       : null;
   const payoff = monthYear(d.estimatedEndDate);
+  const ticks = [
+    ...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1]),
+  ].map((i) => points[i].label);
   return (
-    <Panel className="gap-3">
-      <Heading title="Proyeksi Sisa Pokok" sub={`Perkiraan lunas ${payoff}`}>
-        <span className="text-[1.25em] font-extrabold tracking-[-0.3px] tabular">
-          {rupiahShort(points[0].balance)}
-        </span>
-      </Heading>
+    <Panel tone="ink" className="gap-3">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-sm font-semibold">
+          Sisa pokok
+          {(m.outstandingEstimated || m.outstandingProjected) && " (estimasi)"}
+        </h2>
+        <p className="text-[2.25em] leading-[1.15] font-display tabular @md:text-[3em]">
+          {rupiah(points[0].balance)}
+        </p>
+        <p className="text-sm">
+          {d.paidRatio == null
+            ? `Perkiraan lunas ${payoff}`
+            : `${percentProgress(d.paidRatio)} dari pokok awal sudah lunas`}
+        </p>
+      </div>
       <div className={CHART_AREA}>
         <AreaChart
           responsive
@@ -92,55 +122,58 @@ export function BalanceProjectionWidget({ m, d }) {
           margin={{ top: 12, right: 6, bottom: 0, left: 6 }}
           desc={`Sisa pokok ${rupiah(points[0].balance)} hari ini, turun sampai lunas ${payoff}.`}
         >
-          <defs>
-            <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-              <stop
-                offset="0%"
-                stopColor="var(--chart-principal)"
-                stopOpacity={0.28}
-              />
-              <stop
-                offset="100%"
-                stopColor="var(--chart-principal)"
-                stopOpacity={0.02}
-              />
-            </linearGradient>
-          </defs>
+          <CartesianGrid
+            vertical={false}
+            stroke="color-mix(in srgb, white 20%, transparent)"
+          />
           <XAxis
             dataKey="label"
-            tick={TICK}
+            ticks={ticks}
+            interval={0}
+            tick={<EdgeTick last={ticks.length - 1} />}
             tickLine={false}
             axisLine={false}
-            interval="preserveStartEnd"
-            minTickGap={24}
           />
-          <YAxis hide domain={[0, "dataMax"]} />
+          <YAxis hide domain={[0, "dataMax"]} tickCount={3} />
           <Tooltip
             formatter={(v) => [rupiah(v), "Sisa pokok"]}
             contentStyle={TOOLTIP}
+            itemStyle={{ color: "inherit" }}
+            cursor={{ stroke: "color-mix(in srgb, white 40%, transparent)" }}
           />
           {fixedYear && (
             <ReferenceLine
               x={fixedYear}
-              stroke="var(--chart-warn)"
+              stroke="var(--palette-warning-200)"
               strokeDasharray="4 4"
               label={{
-                value: "Akhir fixed",
-                position: "insideBottomRight",
-                fill: "var(--chart-warn-text)",
-                fontSize: "0.7em",
+                value: "Akhir bunga tetap",
+                position: "insideBottomLeft",
+                fill: "var(--palette-warning-200)",
+                fontSize: "0.75em",
               }}
             />
           )}
           <Area
             type="monotone"
             dataKey="balance"
-            stroke="var(--chart-principal)"
-            strokeWidth={2}
-            fill={`url(#${gradient})`}
+            stroke="var(--cta)"
+            strokeWidth={3}
+            fill="var(--cta)"
+            fillOpacity={0.35}
+          />
+          <ReferenceDot
+            x={points[0].label}
+            y={points[0].balance}
+            r={4.5}
+            fill="var(--palette-warning-200)"
+            stroke="none"
           />
         </AreaChart>
       </div>
+      <MoreLink tone="ink" to="/my-kpr/amortization" className="-mb-2">
+        Lihat jadwal pelunasan
+      </MoreLink>
     </Panel>
   );
 }
@@ -166,12 +199,12 @@ export function AmortizationChartWidget({ d }) {
     : `Perkiraan lunas ${payoff}`;
   return (
     <Panel className="gap-3">
-      <Heading title="Grafik Amortisasi" sub={sub} />
+      <Heading title="Grafik amortisasi" sub={sub} />
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
         <div
           role="group"
           aria-label="Tampilan grafik"
-          className="flex gap-1 rounded-full border border-border p-1"
+          className="flex gap-1 rounded-[14px] border border-border p-1"
         >
           {AMORTIZATION_VIEWS.map((v) => (
             <button
@@ -180,9 +213,9 @@ export function AmortizationChartWidget({ d }) {
               aria-pressed={view === v.id}
               onClick={() => setView(v.id)}
               className={cn(
-                "h-11 rounded-full px-4 text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                "h-11 rounded-md px-4 text-sm font-bold outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
                 view === v.id
-                  ? "bg-primary text-white"
+                  ? "bg-secondary text-primary"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -238,8 +271,8 @@ export function AmortizationChartWidget({ d }) {
               stroke="var(--chart-warn)"
               strokeDasharray="4 4"
               label={{
-                value: "Akhir fixed",
-                position: "insideTopLeft",
+                value: "Bunga tetap berakhir",
+                position: "insideBottomLeft",
                 fill: "var(--chart-warn-text)",
                 fontSize: "0.7em",
               }}
@@ -293,9 +326,9 @@ export function FloatingImpactWidget({ m, d }) {
   if (!floating && !fi) {
     return (
       <Panel className="justify-center gap-1.5">
-        <h2 className="text-lg font-extrabold">Dampak Floating</h2>
+        <h2 className="text-[22px] leading-7 font-display">Dampak bunga mengambang</h2>
         <p className="text-sm leading-[21px] text-muted-foreground">
-          Masa fixed berlaku sampai lunas, jadi cicilan kamu tidak berubah.
+          Bunga tetap berlaku sampai lunas, jadi cicilan kamu tidak berubah.
         </p>
       </Panel>
     );
@@ -305,12 +338,12 @@ export function FloatingImpactWidget({ m, d }) {
   const delta = before == null ? null : after - before; // saved as floating: no fixed cicilan to compare
   const bars = [
     {
-      label: floating ? "Fixed terakhir" : "Sekarang",
+      label: floating ? "Saat tetap" : "Sekarang",
       value: before,
       fill: "var(--chart-principal)",
     },
     {
-      label: floating ? "Floating kini" : "Setelah fixed",
+      label: floating ? "Sekarang" : "Setelahnya",
       value: after,
       fill: "var(--chart-warn)",
     },
@@ -318,16 +351,16 @@ export function FloatingImpactWidget({ m, d }) {
   return (
     <Panel className="gap-3">
       <Heading
-        title="Dampak Floating"
+        title="Dampak bunga mengambang"
         sub={
           floating
-            ? `Floating sejak ${dateShort(addDays(m.fixedUntil, 1))}`
+            ? `Mengambang sejak ${dateShort(addDays(m.fixedUntil, 1))}`
             : `Estimasi mulai ${dateShort(fi.resetDate)}`
         }
       />
       <p
         className={cn(
-          "text-[1.5em] leading-[1.25] font-extrabold tracking-[-0.3px] tabular",
+          "text-[1.5em] leading-[1.25] font-display tabular",
           delta > 0 ? "text-danger" : "text-success",
         )}
       >
@@ -395,7 +428,7 @@ export function PaymentSplitWidget({ d }) {
   return (
     <Panel className="gap-3">
       <Heading
-        title="Komposisi Cicilan"
+        title="Komposisi cicilan"
         sub={`Cicilan ${monthYear(row.dueDate)}`}
       />
       <div className="flex min-h-0 flex-1 flex-col items-center gap-4 @xs:flex-row">
@@ -453,7 +486,7 @@ export function YearlyBreakdownWidget({ d }) {
   const years = yearlyBreakdown(d);
   return (
     <Panel className="gap-3">
-      <Heading title="Pokok vs Bunga per Tahun">
+      <Heading title="Pokok dan bunga per tahun">
         <span className="flex shrink-0 gap-3 pt-1">
           <Swatch color="var(--chart-principal)" label="Pokok" />
           <Swatch color="var(--chart-interest)" label="Bunga" />
@@ -495,13 +528,7 @@ export function YearlyBreakdownWidget({ d }) {
           />
         </BarChart>
       </div>
-      <Link
-        to="/my-kpr/amortization"
-        className="flex min-h-11 w-fit items-center gap-1.5 text-sm font-bold text-primary"
-      >
-        Lihat jadwal lengkap
-        <ArrowRightIcon className="size-[15px]" aria-hidden />
-      </Link>
+      <MoreLink to="/my-kpr/amortization">Lihat jadwal lengkap</MoreLink>
     </Panel>
   );
 }

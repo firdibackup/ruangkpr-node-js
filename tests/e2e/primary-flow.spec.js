@@ -21,7 +21,7 @@ test('primary: register (name, password, consent) → email code → 7 steps →
   const products = page.getByRole('list', { name: 'Produk KPR' }).getByRole('listitem')
   await expect(products).toHaveCount(3) // Multiguna is hidden on Home for now (HomePage.jsx)
   await expectNoSecondary(page)
-  await page.getByRole('button', { name: /Mulai Pengajuan KPR/ }).click()
+  await page.getByRole('link', { name: /^KPR baru/ }).click()
 
   // Product is already chosen on Home: step 1 is personal data, the draft is created on its first save.
   await expect(page).toHaveURL(/apply\/primary\/1/)
@@ -102,7 +102,7 @@ test('primary: register (name, password, consent) → email code → 7 steps →
   const inputs = page.locator('input[type=file]')
   for (let i = 0; i < 4; i++) {
     await inputs.nth(i).setInputFiles(pdf(`doc-${i}.pdf`))
-    await expect(page.getByText('✓ Terunggah')).toHaveCount(i + 1)
+    await expect(page.getByText('Terunggah', { exact: true })).toHaveCount(i + 1)
   }
   await page.reload() // resume: files and step persist
   await expect(page).toHaveURL(/apply\/primary\/6/)
@@ -122,9 +122,8 @@ test('primary: register (name, password, consent) → email code → 7 steps →
   await page.getByRole('link', { name: 'Lihat detail', exact: true }).click()
   await expect(page).toHaveURL(/my-kpr\/application/)
   // A submit goes straight into document verification, shown as waiting in the queue until the team starts.
-  await expect(page.getByText('Status: Verifikasi Dokumen')).toBeVisible()
   await expect(page.getByText('Pengajuan masuk antrean verifikasi dokumen')).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Batalkan Pengajuan' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Batalkan pengajuan' })).toBeVisible()
   // post-submit is read-only: the form route redirects to the tracker
   await page.goto('/apply/primary/2')
   await expect(page).toHaveURL(/my-kpr\/application/)
@@ -132,24 +131,24 @@ test('primary: register (name, password, consent) → email code → 7 steps →
 
 test('rejected: clone to another bank keeps history, fix & resubmit returns to step 2', async ({ page }) => {
   await useScenario(page, 'application_rejected_dti', '/')
-  await expect(page.getByText('Pengajuan Ditolak')).toBeVisible()
-  await page.getByRole('button', { name: 'Ajukan ke Bank Lain' }).click()
+  await expect(page.getByText('Pengajuan ditolak')).toBeVisible()
+  await page.getByRole('button', { name: 'Ajukan ke bank lain' }).click()
   await expect(page).toHaveURL(/apply\/primary\/5$/)
   await expect(page.getByText('✕ Ditolak sebelumnya')).toBeVisible()
 
   await useScenario(page, 'application_rejected_dti', '/my-kpr/application')
-  await page.getByRole('button', { name: 'Perbaiki & Ajukan Ulang' }).click()
+  await page.getByRole('button', { name: 'Perbaiki dan ajukan ulang' }).click()
   await expect(page).toHaveURL(/apply\/primary\/2/)
   await expect(page.getByText('Perbaiki data sebelum ajukan ulang')).toBeVisible()
 })
 
 test('cancel dialog does not delete before confirm; additional document can be re-uploaded in place', async ({ page }) => {
   await useScenario(page, 'application_additional_docs', '/my-kpr/application')
-  await page.getByRole('button', { name: 'Batalkan Pengajuan' }).click()
+  await page.getByRole('button', { name: 'Batalkan pengajuan' }).click()
   await page.getByRole('alertdialog').getByRole('button', { name: 'Batal', exact: true }).click()
-  await expect(page.getByRole('heading', { name: /Pengajuan KPR Primary/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Batalkan pengajuan' })).toBeVisible()
 
-  await page.locator('input[type=file]').nth(2).setInputFiles(pdf('slip-gaji-terbaru.pdf'))
-  await expect(page.getByText('Status: Verifikasi Dokumen')).toBeVisible()
-  await expect(page.getByText('Permintaan tim Maxi')).toHaveCount(0)
+  await page.locator('input[type=file]').setInputFiles(pdf('slip-gaji-terbaru.pdf'))
+  await expect(page.getByRole('heading', { name: 'Dokumen sedang diverifikasi' })).toBeVisible()
+  await expect(page.getByText('Permintaan tim Mexi')).toHaveCount(0)
 })

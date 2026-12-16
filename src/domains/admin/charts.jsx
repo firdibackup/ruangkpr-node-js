@@ -40,7 +40,7 @@ export function OutcomeDonut({ parts, total, unit, desc }) {
         <Tooltip formatter={(v, name) => [`${v} pengajuan`, name]} contentStyle={TOOLTIP} />
       </PieChart>
       <span className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center" aria-hidden>
-        <span className="text-[26px] leading-none font-extrabold">{total}</span>
+        <span className="text-[26px] leading-none font-display">{total}</span>
         <span className="text-xs font-semibold text-muted-foreground">{unit}</span>
       </span>
     </div>

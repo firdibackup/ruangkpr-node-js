@@ -30,7 +30,7 @@ export async function signIn(page, name, email) {
     await page.getByLabel('Nama Lengkap').fill(name)
     await page.getByRole('checkbox', { name: /menyetujui Syarat/ }).check()
     await page.getByRole('checkbox', { name: /telah membaca Kebijakan Privasi/ }).check()
-    await page.getByRole('button', { name: 'Mulai pakai Maxi' }).click()
+    await page.getByRole('button', { name: 'Mulai pakai Mexi' }).click()
     await expect(page).not.toHaveURL(/\/welcome$/)
   }
 }

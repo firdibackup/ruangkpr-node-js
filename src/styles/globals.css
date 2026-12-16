@@ -4,6 +4,7 @@
 @import "react-grid-layout/css/styles.css";
 
 @import "../brand/tokens.css";
+@import "../brand/auth.css";
 
 /* Utilities over the brand tokens. Colour values live only in src/brand/tokens.css; this file maps them to
    Tailwind names and is the same in every clone. */
@@ -75,6 +76,9 @@
   --color-chart-bad: var(--chart-bad);
   --color-chart-track: var(--chart-track);
 
+  /* The design stops at bold; the heading font is used at its regular weight through font-display. */
+  --font-weight-extrabold: 700;
+
   --radius-sm: 8px;
   --radius-md: 10px;
   --radius-lg: 12px;
@@ -105,14 +109,6 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6 {
-    font-family: var(--heading-font);
-  }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -135,17 +131,15 @@
   }
 }
 
-@utility hero-gradient {
-  background: linear-gradient(-104.5deg, var(--hero-from) 8.6%, var(--hero-to) 91.4%);
+/* Page titles, section titles and the big figures. Small labels stay in the body font. */
+@utility font-display {
+  font-family: var(--heading-font);
+  font-weight: 400;
+  letter-spacing: -0.015em;
 }
 
-/* Street skyline ghosted into the hero's right corner. Luminosity keeps the gradient's hue; the mask fades
-   the left edge, the sky (top ~35% of the image) and the road (bottom ~30%) so no light rectangle shows. */
-@utility hero-scenery {
-  mask-image: linear-gradient(to left, black 45%, transparent), linear-gradient(to top, transparent, black 30% 65%, transparent);
-  mask-composite: intersect;
-  mix-blend-mode: luminosity;
-  opacity: 0.22;
+@utility hero-gradient {
+  background: linear-gradient(-104.5deg, var(--hero-from) 8.6%, var(--hero-to) 91.4%);
 }
 
 /* Opportunity tile with a real value: brand spotlight, centre glow capped at 15% so white text stays legible. */

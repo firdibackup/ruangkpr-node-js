@@ -10,7 +10,7 @@ export function MilestonePanel({ title, sub, disclaimer, onBack, onNext, nextLab
         <div className="flex items-start gap-3.5">
           <IconBox icon={CircleCheckIcon} tone="ok" size="xl" />
           <div className="flex min-w-0 flex-col gap-1">
-            <h2 className="text-lg font-extrabold text-pretty">{title}</h2>
+            <h2 className="text-[22px] leading-7 font-display text-pretty">{title}</h2>
             <p className="text-[13px] leading-5 text-muted-foreground">{sub}</p>
           </div>
         </div>
@@ -39,7 +39,7 @@ export function InsightGrid({ items }) {
         <div key={x.k} className="flex min-w-0 flex-col gap-1 rounded-2xl bg-muted px-[18px] py-4">
           <dt className="text-[13px] font-extrabold text-muted-foreground">{x.k}</dt>
           <dd className="flex flex-col gap-1.5">
-            <span className="text-[30px] leading-tight font-extrabold tracking-[-0.03em] tabular">{x.v}</span>
+            <span className="text-[30px] leading-tight font-display tabular">{x.v}</span>
             {x.sub && <span className="flex flex-wrap items-center gap-2 text-[13px] text-muted-foreground">{x.sub}</span>}
           </dd>
         </div>

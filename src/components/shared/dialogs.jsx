@@ -153,7 +153,7 @@ export function SuccessDialog({ title, body, children, onClose }) {
             <CircleCheckIcon className="size-9" />
           </span>
           <div className="flex flex-col gap-2">
-            <DialogPrimitive.Title className="text-2xl font-extrabold">{title}</DialogPrimitive.Title>
+            <DialogPrimitive.Title className="text-2xl font-display">{title}</DialogPrimitive.Title>
             <DialogPrimitive.Description className="text-[15px] leading-[22px] text-muted-foreground">{body}</DialogPrimitive.Description>
           </div>
           {children}

@@ -3,7 +3,7 @@ import { SearchXIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/shared/ui'
 
-export function NotFoundPage({ to = '/', label = 'Kembali ke Home' }) {
+export function NotFoundPage({ to = '/', label = 'Kembali ke Beranda' }) {
   return (
     <EmptyState
       icon={SearchXIcon}

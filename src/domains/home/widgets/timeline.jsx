@@ -19,7 +19,7 @@ export function JourneyWidget({ m, d, clock }) {
   return (
     <Panel className="gap-3.5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 className="text-lg font-extrabold">Perjalanan KPR</h2>
+        <h2 className="text-[22px] leading-7 font-display">Perjalanan KPR</h2>
         {progress && (
           <span className="text-[13px] font-bold text-primary">
             Tahun ke-{progress.year} dari {progress.years}
@@ -39,10 +39,10 @@ export function FixedCountdownWidget({ m, d }) {
     return (
       <Panel className="gap-2">
         <span className="text-[13px] font-extrabold text-muted-foreground">
-          Hitung Mundur Fixed
+          Sisa masa bunga tetap
         </span>
-        <span className="text-[1.5em] leading-tight font-extrabold">
-          Sudah floating
+        <span className="text-[1.5em] leading-tight font-display">
+          Sudah mengambang
         </span>
         <span className="text-[13px] text-muted-foreground">
           {/* Saved as floating from the start: there is no fixed end date. */}
@@ -64,20 +64,20 @@ export function FixedCountdownWidget({ m, d }) {
   return (
     <Panel className="gap-3">
       <span className="text-[13px] font-extrabold text-muted-foreground">
-        Hitung Mundur Fixed
+        Sisa masa bunga tetap
       </span>
       <div className="flex flex-col gap-1">
         <span className="flex items-baseline gap-2">
-          <span className="text-[2.25em] leading-none font-extrabold tabular">
+          <span className="text-[2.25em] leading-none font-display tabular">
             {d.daysUntilFixedEnd}
           </span>
           <span className="text-sm font-bold text-muted-foreground">hari lagi</span>
         </span>
         <span className="text-[13px] text-muted-foreground">
-          Fixed berakhir {dateShort(m.fixedUntil)}
+          Berakhir {dateShort(m.fixedUntil)}
         </span>
       </div>
-      <ol aria-label="Tahapan peringatan masa fixed" className="flex">
+      <ol aria-label="Tahapan pengingat bunga tetap" className="flex">
         {milestones.map((x, i) => (
           <li
             key={x.days}
@@ -145,7 +145,7 @@ export function PaymentHistoryWidget({ m, d, clock }) {
   return (
     <Panel className="gap-3">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-lg font-extrabold">Riwayat Pembayaran</h2>
+        <h2 className="text-[22px] leading-7 font-display">Riwayat pembayaran</h2>
         <Link
           to="/my-kpr/payment"
           className="flex min-h-11 items-center text-[13px] font-bold text-primary"

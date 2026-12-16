@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { Slider } from '@/domains/applications/PrimaryCompare'
 import { BankMark, Chip, Disclaimer, EmptyState, ErrorPanel, EstimateTag, HeroCard, LoadingCards, Notice, Panel, PageSkeleton, Spinner, StatTile, SummaryRows } from '@/components/shared/ui'
 import { activeApplication } from '@/domains/home/selectHomeState'
+import { rateTypeLabel } from '@/domains/mortgages/setupMeta'
 import { takeoverScreenOf } from '@/domains/applications/meta'
 import { HEALTH_SENTENCE, HealthRing } from '@/domains/home/dashboardWidgets'
 import { applicationHealth, simulationTeaser } from './insights'
@@ -49,7 +50,7 @@ function NoSimulation({ error, onRetry }) {
         action={
           <div className="flex flex-wrap justify-center gap-3">
             <Button asChild size="md">
-              <Link to="/explore">Buka Explore</Link>
+              <Link to="/explore">Buka Jelajahi</Link>
             </Button>
             <Button asChild size="md" variant="outline">
               <Link to="/optimize/intro">Mulai Take Over</Link>
@@ -57,7 +58,7 @@ function NoSimulation({ error, onRetry }) {
           </div>
         }
       >
-        Mulai dari Explore (KPR aktif) atau pengajuan Take Over.
+        Mulai dari Jelajahi (KPR aktif) atau pengajuan Take Over.
       </EmptyState>
     )
   }
@@ -74,12 +75,12 @@ function PhaseTwoBanner({ sim, app, clock, healthConfig }) {
   const h = applicationHealth(app.data, clock, app.data.property?.estimatedValue ?? null, healthConfig)
   const weakest = h.components.filter((x) => x.score !== null).sort((a, b) => a.score - b.score)[0]
   // Same sentence logic as the Properti step's HealthAside.
-  const sentence = h.tone === 'ok' ? 'Kondisi KPR kamu sehat.' : weakest?.key === 'rate' && h.rate.mode === 'floating' ? 'Bunga kamu sudah floating.' : HEALTH_SENTENCE[weakest?.key]
+  const sentence = h.tone === 'ok' ? 'Kondisi KPR kamu sehat.' : weakest?.key === 'rate' && h.rate.mode === 'floating' ? 'Bunga kamu sudah mengambang.' : HEALTH_SENTENCE[weakest?.key]
   return (
     <section aria-labelledby="phase2-title" className="flex flex-col gap-4 rounded-card bg-card p-6 shadow-card sm:flex-row sm:items-center sm:p-7">
       <HealthRing health={h} size={88} />
       <div className="flex min-w-0 flex-col items-start gap-1.5">
-        <h2 id="phase2-title" className="flex items-center gap-2 text-lg font-extrabold">
+        <h2 id="phase2-title" className="flex items-center gap-2 text-[22px] leading-7 font-display">
           <CircleCheckIcon className="size-5 text-success" aria-hidden />
           Tahap 2 selesai
         </h2>
@@ -112,7 +113,7 @@ export function BaselinePage() {
             <div className="flex items-center gap-3.5">
               <BankMark bank={sim.oldBank} tone="muted" />
               <div className="flex flex-col gap-0.5">
-                <h2 className="text-lg font-extrabold">KPR kamu saat ini</h2>
+                <h2 className="text-[22px] leading-7 font-display">KPR kamu saat ini</h2>
                 <span className="text-[13px] text-muted-foreground">
                   {sim.oldBank.name} · {sim.oldBank.productName ?? 'KPR'}
                 </span>
@@ -154,7 +155,7 @@ export function BaselinePage() {
           {topup && (
             <section className="flex flex-col gap-1.5 rounded-card bg-secondary px-6 py-5">
               <span className="text-xs font-extrabold text-primary">KEBUTUHAN DANA TAMBAHAN</span>
-              <span className="text-2xl font-extrabold">{rupiah(sim.input.requestedTopup)}</span>
+              <span className="text-2xl font-display">{rupiah(sim.input.requestedTopup)}</span>
               <span className="text-[13px] text-muted-foreground">
                 Untuk {labelOf(PURPOSES, sim.input.purpose)} · tenor {tenorLabel(sim.input.tenorMonths)}
               </span>
@@ -182,7 +183,7 @@ export function ProgramsPage() {
     <>
       <Header sim={sim} title={`Pilihan ${modeName(sim.input.mode)}`} subtitle="Estimasi berdasarkan data kamu. Pilih satu program." back={isCalculatorFlow(sim.draft) ? '/' : '/optimize/baseline'} />
       {sim.draft?.data.calculator && <Notice tone="info" title="Pilihan dari kalkulator">{sim.draft.data.calculator.productName ?? 'Produk pilihan'}. Lanjutkan dengan program pilihanmu atau bandingkan program lain. Biaya bank lama dan biaya tambahan dihitung ulang oleh aplikasi.</Notice>}
-      <HeroCard scenery={false} className="flex-row flex-wrap items-center justify-between gap-4 px-[22px] py-[18px] sm:px-[22px] sm:py-[18px]">
+      <HeroCard className="flex-row flex-wrap items-center justify-between gap-4 px-[22px] py-[18px] sm:px-[22px] sm:py-[18px]">
         <div className="flex items-center gap-3">
           <BankMark bank={sim.oldBank} tone="glass" size="sm" />
           <div className="flex flex-col gap-0.5">
@@ -249,7 +250,7 @@ function ProgramCard({ x, sim, onOpen }) {
         ['Selisih per bulan', `${x.monthlyDiff > 0 ? '−' : '+'}${rupiah(Math.abs(x.monthlyDiff))}`, x.monthlyDiff > 0 ? 'ok' : 'bad'],
         ['Biaya pindah', rupiah(x.upfrontCosts)],
         ['Break-even', x.breakEven.month ? `${x.breakEven.month} bulan` : 'Tidak ada', x.breakEven.month ? undefined : 'bad'],
-        ['Floating setelah fixed', `est. ${percentBps(x.floatingRateBps)}`],
+        ['Bunga setelah masa tetap', `est. ${percentBps(x.floatingRateBps)}`],
         ['Estimasi DTI', percentRatio(x.dtiRatio), eligTone],
       ]
   return (
@@ -258,7 +259,7 @@ function ProgramCard({ x, sim, onOpen }) {
         <div className="flex items-center gap-3.5">
           <BankMark bank={x.bank} />
           <div className="flex flex-col gap-0.5">
-            <h3 className="text-[17px] font-extrabold">{x.bank.name}</h3>
+            <h3 className="text-[22px] leading-7 font-display">{x.bank.name}</h3>
             <span className="text-[13px] text-muted-foreground">
               {x.name} · {percentBps(x.fixedRateBps)} fixed {x.fixedMonths / 12} th
             </span>
@@ -336,8 +337,8 @@ function ProgramDetail({ sim, item }) {
   }
   const compareRows = [
     [topup ? 'Pinjaman' : 'Pokok', rupiah(b.outstanding), rupiah(x.principal)],
-    ['Bunga', `${percentBps(b.rateBps)}${b.rateType ? ` ${b.rateType}` : ''}`, `${percentBps(x.fixedRateBps)} fixed ${x.fixedMonths / 12} th`],
-    ['Setelah fixed', b.fixedMonthsLeft != null ? 'Floating (estimasi)' : '—', `Floating est. ${percentBps(x.floatingRateBps)}`],
+    ['Bunga', `${percentBps(b.rateBps)}${b.rateType ? ` ${rateTypeLabel(b.rateType).toLowerCase()}` : ''}`, `${percentBps(x.fixedRateBps)} tetap ${x.fixedMonths / 12} th`],
+    ['Setelah masa tetap', b.fixedMonthsLeft != null ? 'Mengambang (estimasi)' : '—', `Mengambang est. ${percentBps(x.floatingRateBps)}`],
     ['Cicilan / bulan', rupiah(b.currentPayment), rupiah(x.payment), x.payment < b.currentPayment ? 'ok' : 'bad'],
     ['Tenor', `${b.remainingMonths} bln tersisa`, `${x.tenorMonths} bulan`],
     ['Total bunga', rupiah(b.totalInterest), rupiah(x.totalInterest)],
@@ -415,7 +416,7 @@ function ProgramDetail({ sim, item }) {
             <span className="text-[13px] font-extrabold text-muted-foreground">{topup ? 'Dana bersih diterima' : 'Selisih cicilan per bulan'}</span>
             <Chip tone={eligTone}>{eligLabel}</Chip>
           </div>
-          <span className={cn('text-[34px] leading-tight font-extrabold tracking-[-0.6px] tabular', topup ? (x.topup?.fundingGap > 0 ? 'text-warning' : 'text-success') : x.monthlyDiff > 0 ? 'text-success' : 'text-danger')}>
+          <span className={cn('text-[34px] leading-tight font-display tabular', topup ? (x.topup?.fundingGap > 0 ? 'text-warning' : 'text-success') : x.monthlyDiff > 0 ? 'text-success' : 'text-danger')}>
             {topup ? (x.topup ? rupiah(x.topup.netTopup) : 'Belum tersedia') : x.monthlyDiff > 0 ? `−${rupiah(x.monthlyDiff)}` : `+${rupiah(Math.abs(x.monthlyDiff))}`}
           </span>
           <SummaryRows
@@ -490,7 +491,7 @@ export function ConfirmProgramPage() {
           <div className="flex items-center gap-3.5">
             <BankMark bank={x.bank} size="lg" />
             <div className="flex flex-col gap-0.5">
-              <h2 className="text-xl font-extrabold">{x.bank.name}</h2>
+              <h2 className="text-[22px] leading-7 font-display">{x.bank.name}</h2>
               <span className="text-sm text-muted-foreground">
                 {x.name} · {percentBps(x.fixedRateBps)}
               </span>
@@ -510,7 +511,7 @@ export function ConfirmProgramPage() {
             Pengajuan ini hanya dikirim ke satu bank/program. Kamu bisa memilih bank lain jika pengajuan ini tidak disetujui.
           </div>
           {apiError && (
-            <Notice tone="bad" role="alert" action={apiError.includes('pengajuan aktif') ? <Link to="/my-kpr" className="text-[13px] font-bold text-primary underline">Buka My KPR</Link> : null}>
+            <Notice tone="bad" role="alert" action={apiError.includes('pengajuan aktif') ? <Link to="/my-kpr" className="text-[13px] font-bold text-primary underline">Buka KPR Saya</Link> : null}>
               {apiError}
             </Notice>
           )}

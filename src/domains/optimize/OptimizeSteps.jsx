@@ -8,9 +8,7 @@ import {
 } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  BriefcaseIcon,
   CalculatorIcon,
-  CreditCardIcon,
   HandCoinsIcon,
   HeartPulseIcon,
   HouseIcon,
@@ -19,9 +17,6 @@ import {
   LandmarkIcon,
   ListOrderedIcon,
   LockIcon,
-  PercentIcon,
-  UserRoundIcon,
-  WalletIcon,
 } from "lucide-react";
 import { api, showDemoControls } from "@/data/api";
 import { uploadHint } from "@/data/documentRules";
@@ -71,7 +66,6 @@ import {
   Chip,
   Disclaimer,
   ErrorPanel,
-  IconBox,
   Notice,
   Panel,
   PageSkeleton,
@@ -302,20 +296,17 @@ function FormLayout({ children, aside, onSubmit, cta, saving, onDemo }) {
   );
 }
 
-function Group({ icon, title, desc, children }) {
+function Group({ title, desc, children }) {
   return (
     <Panel as="fieldset" className="gap-5 sm:p-7">
       <legend className="contents">
-        <span className="flex items-start gap-3">
-          <IconBox icon={icon} />
-          <span className="flex min-w-0 flex-col gap-1">
-            <span className="text-lg font-extrabold">{title}</span>
-            {desc && (
-              <span className="text-[13px] leading-5 font-normal text-muted-foreground">
-                {desc}
-              </span>
-            )}
-          </span>
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="text-2xl leading-8 font-display">{title}</span>
+          {desc && (
+            <span className="text-[13px] leading-5 font-normal text-muted-foreground">
+              {desc}
+            </span>
+          )}
         </span>
       </legend>
       {children}
@@ -412,7 +403,6 @@ function PersonalStep({ app, clock, setApp, next, fromReview }) {
       />
 
       <Group
-        icon={UserRoundIcon}
         title="Data pribadi"
         desc="Sesuai KTP. Disimpan di profil agar tidak perlu diisi ulang."
       >
@@ -527,7 +517,7 @@ function EmploymentStep({ app, setApp, next, fromReview }) {
         show={form.showSummary}
         count={Object.keys(form.errors).length}
       />
-      <Group icon={BriefcaseIcon} title="Pekerjaan & penghasilan">
+      <Group title="Pekerjaan & penghasilan">
         <FormGrid>
           <RadioCards
             label="Jenis pekerjaan"
@@ -582,7 +572,6 @@ function EmploymentStep({ app, setApp, next, fromReview }) {
         </FormGrid>
       </Group>
       <Group
-        icon={CreditCardIcon}
         title="Kewajiban lain per bulan"
         desc="Boleh dikosongkan jika tidak ada, dihitung Rp0."
       >
@@ -710,7 +699,6 @@ function OldLoanStep({ app, banks, clock, setApp, next }) {
         count={Object.keys(form.errors).length}
       />
       <Group
-        icon={LandmarkIcon}
         title="KPR kamu saat ini"
         desc="Lihat di aplikasi bank lama, surat akad, atau rekening koran."
       >
@@ -749,7 +737,6 @@ function OldLoanStep({ app, banks, clock, setApp, next }) {
         </FormGrid>
       </Group>
       <Group
-        icon={PercentIcon}
         title="Cicilan & bunga"
         desc="Lihat di surat akad atau aplikasi bank."
       >
@@ -788,7 +775,7 @@ function OldLoanStep({ app, banks, clock, setApp, next }) {
           )}
         </FormGrid>
       </Group>
-      <Group icon={WalletIcon} title="Sisa pinjaman">
+      <Group title="Sisa pinjaman">
         <FormGrid>
           <RadioCards
             label="Kamu tahu sisa pokok terbaru dari bank?"
@@ -931,7 +918,6 @@ function GoalStep({ app, setApp, navigate, fromReview }) {
       />
       {v.mode === "takeover" && (
         <Group
-          icon={ListOrderedIcon}
           title="Prioritas hasil"
           desc="Dipakai untuk mengurutkan program, bukan jaminan rekomendasi."
         >
@@ -958,7 +944,6 @@ function GoalStep({ app, setApp, navigate, fromReview }) {
       )}
       {v.mode === "topup" && (
         <Group
-          icon={HandCoinsIcon}
           title="Kebutuhan dana"
           desc="Kebijakan tujuan dana berbeda di tiap bank."
         >
@@ -1051,9 +1036,9 @@ function HealthAside({ health: h, note, sticky }) {
             r.mode == null
               ? "Belum diketahui"
               : r.mode === "floating"
-                ? "Sudah floating"
+                ? "Sudah mengambang"
                 : r.daysUntilFixedEnd != null
-                  ? `Fixed ${r.daysUntilFixedEnd} hari lagi`
+                  ? `Tetap, ${r.daysUntilFixedEnd} hari lagi`
                   : "Fixed",
           tone: tone("rate"),
         },
@@ -1071,7 +1056,7 @@ function HealthAside({ health: h, note, sticky }) {
             {h.tone === "ok"
               ? "Kondisi KPR kamu sehat."
               : weakest?.key === "rate" && r.mode === "floating"
-                ? "Bunga kamu sudah floating."
+                ? "Bunga kamu sudah mengambang."
                 : HEALTH_SENTENCE[weakest?.key]}
           </p>
         </div>
@@ -1212,7 +1197,6 @@ function PropertyStep({ app, clock, config, setApp, next }) {
         count={Object.keys(form.errors).length}
       />
       <Group
-        icon={HouseIcon}
         title="Properti yang dijaminkan"
         desc="Properti yang sedang menjadi jaminan KPR lama."
       >
@@ -1371,7 +1355,7 @@ function TakeoverDocsStep({ app, config, setApp, next, fromReview }) {
         <span className="text-[13px] font-extrabold text-muted-foreground">
           Dokumen wajib
         </span>
-        <span className="text-[30px] font-extrabold" role="status">
+        <span className="text-[30px] font-display" role="status">
           {done}{" "}
           <span className="text-base text-muted-foreground">
             dari {required.length}

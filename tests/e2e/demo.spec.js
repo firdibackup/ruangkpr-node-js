@@ -36,7 +36,7 @@ test('demo KPR Primary: sample data on every step → submit → bank simulation
   await expect(page.getByRole('heading', { name: 'Pengajuan berhasil dikirim' })).toBeVisible()
   await page.getByRole('button', { name: 'Lihat Dashboard' }).click()
   await page.getByRole('link', { name: 'Lihat detail', exact: true }).click()
-  await expect(page.getByText('MODE DEMO · SIMULASI RESPONS BANK')).toBeVisible()
+  await expect(page.getByText('Mode demo: simulasi respons bank')).toBeVisible()
 
   await page.getByRole('button', { name: 'Keluar demo' }).click()
   await expect(page).toHaveURL(/\/login$/)
@@ -49,10 +49,10 @@ test('demo Take Over: a monitored KPR on floating shows Peluang on Home → bank
   await expect(page).toHaveURL(/^http:\/\/localhost:\d+\/$/)
   await page.getByRole('button', { name: 'Lewati' }).click() // the dashboard tour runs once for a new visitor
   await expect(page.getByText('Mode demo')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'Ada ruang untuk cicilan lebih ringan.' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Peluang Take Over' })).toBeVisible()
 
   // The KPR already holds every figure Take Over needs: the Peluang tile goes straight to the bank list.
-  await page.getByRole('button', { name: /POTENSI TAKE OVER/ }).click()
+  await page.getByRole('button', { name: 'Bandingkan pilihan: Peluang Take Over' }).click()
   await expect(page).toHaveURL(/optimize\/programs$/)
   await page.getByRole('button', { name: 'Lihat Detail' }).first().click()
   await page.getByRole('button', { name: /^Ajukan / }).click()
@@ -69,7 +69,7 @@ test('demo Take Over: a monitored KPR on floating shows Peluang on Home → bank
   await expect(page.getByRole('heading', { name: 'Pengajuan berhasil dikirim' })).toBeVisible()
   await page.getByRole('button', { name: 'Lihat Dashboard' }).click()
   await page.getByRole('link', { name: 'Lihat detail', exact: true }).click()
-  await expect(page.getByText('MODE DEMO · SIMULASI RESPONS BANK')).toBeVisible()
+  await expect(page.getByText('Mode demo: simulasi respons bank')).toBeVisible()
 
   await page.goto('/profile')
   await page.getByRole('button', { name: 'Keluar', exact: true }).click()
@@ -83,10 +83,10 @@ test('demo: deleting the demo account also ends the demo', async ({ page }) => {
   await page.getByRole('button', { name: 'Demo KPR Primary' }).click()
   await expect(page.getByText('Mode demo')).toBeVisible()
   await page.goto('/profile')
-  await page.getByRole('button', { name: 'Hapus Akun' }).click()
+  await page.getByRole('button', { name: 'Hapus akun' }).click()
   const dialog = page.getByRole('alertdialog')
   await dialog.getByRole('checkbox', { name: /Saya mengerti/ }).check()
-  await dialog.getByRole('button', { name: 'Hapus Akun' }).click()
+  await dialog.getByRole('button', { name: 'Hapus akun' }).click()
   await expect(page).toHaveURL(/\/login$/)
   // The mock login reloads into the real one; the page may be mid-reload when asked.
   await expect.poll(() => page.evaluate(() => sessionStorage.getItem('ruangkpr:demo')).catch(() => 'reloading')).toBeNull()

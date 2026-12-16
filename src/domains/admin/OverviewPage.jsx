@@ -63,7 +63,7 @@ function FlowPanel({ byStatus }) {
               {g.stages.map((s) => (
                 <li key={s} className="flex flex-col-reverse justify-end gap-1.5 rounded-xl bg-muted px-3.5 py-3">
                   <span className="text-xs leading-4 font-semibold text-muted-foreground">{STATUS_LABEL[s]}</span>
-                  <span className={cn('text-2xl leading-none font-extrabold', !n(s) && 'text-muted-foreground')}>{n(s)}</span>
+                  <span className={cn('text-2xl leading-none font-display', !n(s) && 'text-muted-foreground')}>{n(s)}</span>
                 </li>
               ))}
             </ol>
@@ -81,7 +81,7 @@ function TrendPanel({ trend, previous }) {
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <PanelTitle sub={`14 hari terakhir, ${dayMonth(trend[0].from)} – ${dateShort(trend.at(-1).to)}.`}>Pengajuan masuk</PanelTitle>
         <span className="flex items-center gap-2.5">
-          <span className="text-[26px] leading-none font-extrabold">{total}</span>
+          <span className="text-[26px] leading-none font-display">{total}</span>
           <Change value={total - previous} vs="14 hari sebelumnya" />
         </span>
       </div>

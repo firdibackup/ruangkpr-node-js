@@ -36,7 +36,7 @@ function NavItem({ item, row = false }) {
       aria-current={active ? 'page' : undefined}
       className={cn(
         'flex min-h-11 items-center gap-3 transition-colors',
-        row ? 'shrink-0 rounded-full px-4 text-sm whitespace-nowrap' : 'rounded-xl px-3.5 py-3 text-[15px]',
+        row ? 'shrink-0 rounded-md px-4 text-sm whitespace-nowrap' : 'rounded-md px-3.5 py-3 text-[15px]',
         active ? 'bg-secondary font-bold text-primary' : 'font-semibold text-muted-foreground hover:bg-muted',
       )}
     >
@@ -68,7 +68,7 @@ export function AdminLayout() {
 
   return (
     <div className="flex min-h-dvh bg-background">
-      <a href="#main" className="sr-only z-50 rounded-full bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
+      <a href="#main" className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">
         Lewati ke konten
       </a>
       <aside className="sticky top-0 hidden h-dvh w-[264px] shrink-0 flex-col gap-[34px] overflow-y-auto border-r border-border bg-card px-[26px] py-7 lg:flex print:hidden">

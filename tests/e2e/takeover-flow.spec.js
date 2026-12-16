@@ -4,7 +4,7 @@ import { useScenario } from './helpers'
 async function openFirstProgram(page, mode) {
   await page.goto(`/optimize/start?mode=${mode}`)
   await expect(page.getByRole('radio', { name: /^Pindah KPR/ })).toHaveCount(0) // the mode comes from the link
-  await page.getByRole('button', { name: 'Lihat Kondisi KPR' }).click()
+  await page.getByRole('button', { name: 'Lihat kondisi KPR' }).click()
   await expect(page).toHaveURL(/optimize\/baseline/)
   await expect(page.getByText('Estimasi biaya keluar dari bank lama')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Tahap 2 selesai' })).toHaveCount(0) // Explore simulation is not an application
@@ -16,7 +16,7 @@ async function openFirstProgram(page, mode) {
 
 test('take over from Explore: simulation creates no application; apply → docs → review → submit → settlement stage', async ({ page }) => {
   await useScenario(page, 'mortgage_active_floating', '/explore')
-  await page.getByRole('button', { name: /^Take Over/ }).click()
+  await page.getByRole('link', { name: 'Mulai Take Over' }).click()
   await expect(page).toHaveURL(/optimize\/start\?mode=takeover/)
   await openFirstProgram(page, 'takeover')
   await expect(page.getByRole('heading', { name: 'Biaya pindah' })).toBeVisible()
@@ -48,12 +48,12 @@ test('take over from Explore: simulation creates no application; apply → docs 
   await expect(page.getByText('Tetap bayar cicilan bank lama')).toBeVisible()
   await page.getByRole('button', { name: 'Lihat Dashboard' }).click()
   await page.getByRole('link', { name: 'Lihat detail', exact: true }).click()
-  await expect(page.getByRole('list', { name: 'Status pengajuan' })).toContainText('Pelunasan KPR Lama')
+  await expect(page.getByRole('list', { name: 'Tahapan pengajuan' })).toContainText('Pelunasan KPR lama')
 })
 
 test('cold-entry take over: 5 data steps (official figures) → baseline → programs', async ({ page }) => {
   await useScenario(page, 'fresh', '/')
-  await page.getByRole('button', { name: /^Take Over/ }).click()
+  await page.getByRole('link', { name: /^Take Over/ }).click()
   await expect(page).toHaveURL(/optimize\/intro/)
   await page.getByRole('button', { name: 'Mulai' }).click()
   const save = () => page.getByRole('button', { name: 'Simpan & Lanjutkan' }).click()
@@ -129,7 +129,7 @@ test('cold-entry take over: 5 data steps (official figures) → baseline → pro
 test('a deleted Take Over draft keeps what was typed: starting again opens filled-in forms', async ({ page }) => {
   await useScenario(page, 'fresh', '/')
   const start = async () => {
-    await page.getByRole('button', { name: /^Take Over/ }).click()
+    await page.getByRole('link', { name: /^Take Over/ }).click()
     await expect(page).toHaveURL(/optimize\/intro/)
     await page.getByRole('button', { name: 'Mulai', exact: true }).click()
     await expect(page).toHaveURL(/optimize\/1\?mode=takeover$/)
@@ -188,7 +188,7 @@ test.describe('mobile', () => {
     await useScenario(page, 'mortgage_active_h90', '/')
     const nav = page.getByRole('navigation', { name: 'Navigasi utama' }).last()
     await expect(nav.getByRole('link')).toHaveCount(5)
-    for (const [label, url] of [['My KPR', /my-kpr/], ['Explore', /explore/], ['Activity', /activity/], ['Profile', /profile/], ['Home', /\/$/]]) {
+    for (const [label, url] of [['KPR Saya', /my-kpr/], ['Jelajahi', /explore/], ['Aktivitas', /activity/], ['Profil', /profile/], ['Beranda', /\/$/]]) {
       await nav.getByRole('link', { name: label }).click()
       await expect(page).toHaveURL(url)
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
@@ -201,7 +201,7 @@ test.describe('mobile', () => {
     for (const scenario of ['application_in_process', 'takeover_in_process']) {
       for (const path of ['/', '/my-kpr/application']) {
         await useScenario(page, scenario, path)
-        await expect(page.getByRole('list', { name: /Tahapan pengajuan|Status pengajuan/ }).first()).toBeVisible()
+        await expect(page.getByRole('list', { name: 'Tahapan pengajuan' }).first()).toBeVisible()
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
         expect(overflow, `horizontal overflow on ${scenario} ${path}`).toBeLessThanOrEqual(0)
       }

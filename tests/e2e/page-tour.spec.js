@@ -9,7 +9,7 @@ const settle = (page) => page.waitForTimeout(800)
 
 test('fresh home: tour runs once by itself, walks every step, replays from Panduan, Esc ends it', async ({ page }) => {
   await useScenario(page, 'fresh', '/', { tours: true })
-  await expect(tooltip(page)).toContainText('Selamat datang di Maxi')
+  await expect(tooltip(page)).toContainText('Selamat datang di Mexi')
   await expect(tooltip(page)).toContainText('1 dari 5')
   for (let i = 0; i < 4; i++) await next(page).click()
   await expect(tooltip(page)).toContainText('5 dari 5')
@@ -17,7 +17,7 @@ test('fresh home: tour runs once by itself, walks every step, replays from Pandu
   await expect(tooltip(page)).toBeHidden()
 
   await page.reload()
-  await expect(page.getByRole('heading', { name: 'Sudah punya KPR yang berjalan?' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Sudah punya KPR?' })).toBeVisible()
   await settle(page)
   await expect(tooltip(page)).toBeHidden()
 
@@ -27,15 +27,15 @@ test('fresh home: tour runs once by itself, walks every step, replays from Pandu
   await expect(tooltip(page)).toBeHidden()
 })
 
-test('dashboard: tour auto-runs; Atur Dashboard runs its own tour once; Batal brings neither back', async ({ page }) => {
+test('dashboard: tour auto-runs; Atur dashboard runs its own tour once; Batal brings neither back', async ({ page }) => {
   await useScenario(page, 'mortgage_active_normal', '/', { tours: true })
-  await expect(tooltip(page)).toContainText('Ringkasan KPR kamu')
-  await expect(tooltip(page)).toContainText('1 dari 7')
+  await expect(tooltip(page)).toContainText('Sisa pokok kamu')
+  await expect(tooltip(page)).toContainText('1 dari 6')
   await skip(page).click()
   await expect(tooltip(page)).toBeHidden()
 
-  await page.getByRole('button', { name: 'Atur Dashboard' }).click()
-  await expect(tooltip(page)).toContainText('Mode Atur Dashboard')
+  await page.getByRole('button', { name: 'Atur dashboard' }).click()
+  await expect(tooltip(page)).toContainText('Mode Atur dashboard')
   await expect(tooltip(page)).toContainText('1 dari 5') // desktop grid: no "Sembunyikan" step
   await skip(page).click()
   await page.getByRole('button', { name: 'Batal' }).click()
@@ -45,7 +45,7 @@ test('dashboard: tour auto-runs; Atur Dashboard runs its own tour once; Batal br
 
 test('My KPR and amortization each have their own tour', async ({ page }) => {
   await useScenario(page, 'mortgage_active_normal', '/my-kpr/overview', { tours: true })
-  await expect(tooltip(page)).toContainText('Overview')
+  await expect(tooltip(page)).toContainText('Ringkasan')
   await expect(tooltip(page)).toContainText('1 dari 4')
   await skip(page).click()
 
@@ -65,4 +65,20 @@ test('phone: the menu step points at the bottom bar', async ({ page }) => {
     const tip = await tooltip(page).boundingBox()
     return tip.y + tip.height <= nav.y
   }).toBe(true)
+})
+
+test('phone: every step of the arrange tour keeps its buttons on screen', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await useScenario(page, 'mortgage_active_normal', '/', { tours: true })
+  await skip(page).click()
+  await page.getByRole('button', { name: 'Atur dashboard' }).click()
+  await expect(tooltip(page)).toContainText('Mode Atur dashboard')
+  const total = Number((await tooltip(page).innerText()).match(/1 dari (\d+)/)[1])
+  for (let i = 1; i <= total; i++) {
+    await expect(tooltip(page)).toContainText(`${i} dari ${total}`)
+    const button = tooltip(page).getByRole('button', { name: i < total ? 'Lanjut' : 'Selesai' })
+    await expect(button).toBeInViewport({ ratio: 1 })
+    await button.click()
+  }
+  await expect(tooltip(page)).toBeHidden()
 })

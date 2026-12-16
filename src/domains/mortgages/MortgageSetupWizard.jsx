@@ -74,7 +74,7 @@ export function MortgageSetupWizard() {
 
   return (
     <>
-      <PageHeader title={edit ? 'Edit Data KPR' : 'Tambahkan KPR'} subtitle={SETUP_TITLES[n - 1]} back={backTo} />
+      <PageHeader title={edit ? 'Edit data KPR' : 'Tambahkan KPR'} subtitle={SETUP_TITLES[n - 1]} back={backTo} />
       {!editingActive && (
         <WizardProgress
           label={`Bagian ${n} dari ${SETUP_STEPS.length} · ${SETUP_STEPS[n - 1]}`}
@@ -87,7 +87,7 @@ export function MortgageSetupWizard() {
       )}
       {editingActive && (
         <Notice tone="info" title="Kamu sedang mengubah KPR aktif">
-          Perubahan cicilan, bunga, atau sisa tenor akan menghitung ulang sisa pinjaman, reminder, dan KPR Health.
+          Perubahan cicilan, bunga, atau sisa tenor akan menghitung ulang sisa pinjaman, pengingat, dan KPR Health.
         </Notice>
       )}
       {n === 1 ? <LoanStep {...common} /> : <ReminderStep {...common} />}
@@ -98,14 +98,14 @@ export function MortgageSetupWizard() {
 function SetupLayout({ children, footer, onSubmit, aside }) {
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-wrap items-start gap-6">
-      <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-7 rounded-card bg-card p-5 shadow-card sm:p-7">
+      <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-7 rounded-card border border-border bg-card p-5 sm:p-7">
         {children}
         <div className="flex flex-col-reverse gap-3 border-t border-border pt-5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4">{footer}</div>
       </div>
       <aside className="flex flex-[1_1_280px] flex-col gap-4 lg:sticky lg:top-6">
         {aside}
-        <div className="flex flex-col gap-3 rounded-3xl border border-border bg-card p-[22px]">
-          <LockIcon className="size-5 text-primary" aria-hidden />
+        <div className="flex flex-col gap-3 rounded-card border border-border bg-card p-[22px]">
+          <LockIcon className="size-5 text-link" aria-hidden />
           <p className="text-sm leading-[21px] text-foreground">Data yang kamu masukkan tidak dikirim ke bank sampai kamu sendiri memilih untuk mengajukan.</p>
         </div>
       </aside>
@@ -118,7 +118,7 @@ function Section({ title, desc, action, children }) {
     <div className="flex flex-col gap-[18px]">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1.5">
-          <h2 className="text-xl font-extrabold">{title}</h2>
+          <h2 className="text-[22px] leading-7 font-display">{title}</h2>
           {desc && <p className="text-sm leading-[21px] text-muted-foreground">{desc}</p>}
         </div>
         {action}
@@ -280,7 +280,7 @@ function LoanStep({ m, banks, clock, onSaved, editing, backTo, navigate }) {
     <SetupLayout onSubmit={onSubmit} aside={previews} footer={<Footer editing={editing} backTo={backTo} navigate={navigate} saving={saving} />}>
       <UnsavedChangesGuard when={form.dirty && !saving} />
       <ErrorSummary show={form.showSummary} count={Object.keys(form.errors).length} />
-      <Section title="Data KPR kamu" desc="Tanda * wajib diisi. Dipakai untuk reminder, jadwal amortisasi, dan simulasi.">
+      <Section title="Data KPR kamu" desc="Tanda * wajib diisi. Dipakai untuk pengingat, jadwal amortisasi, dan simulasi.">
         <FormGrid>
           <SelectField label="Bank" required options={bankOptions(banks)} {...form.bind('bankName')} />
           {v.bankName === 'Bank lainnya' ? <TextField label="Nama bank" required placeholder="Nama bank kamu" {...form.bind('bankOther')} /> : <TextField label="Nama produk KPR" optional placeholder="KPR Fixed 5 Tahun" maxLength={100} {...form.bind('productName')} />}
@@ -288,7 +288,7 @@ function LoanStep({ m, banks, clock, onSaved, editing, backTo, navigate }) {
           <RadioCards label="Jenis KPR" required options={SCHEMES} span {...form.bind('scheme')} />
           {v.scheme === 'sharia' && (
             <Notice tone="warn" className="sm:col-span-2">
-              KPR syariah: reminder tetap aktif, tetapi amortisasi dan perkiraan sisa pokok belum tersedia.
+              KPR syariah: pengingat tetap aktif, tetapi amortisasi dan perkiraan sisa pokok belum tersedia.
             </Notice>
           )}
           <MoneyField label="Jumlah pinjaman awal" required placeholder="600.000.000" {...bindRateSource('originalPrincipal')} />
@@ -298,7 +298,7 @@ function LoanStep({ m, banks, clock, onSaved, editing, backTo, navigate }) {
         </FormGrid>
       </Section>
 
-      <Section title="Cicilan & bunga">
+      <Section title="Cicilan dan bunga">
         <FormGrid>
           <MoneyField label="Cicilan bulanan saat ini" required placeholder="4.250.000" {...bindRateSource('currentPayment')} />
           <RateField label="Bunga saat ini" required hint={rateIsAuto ? RATE_AUTO_HINT : ''} {...form.bind('currentRate')} />
@@ -386,18 +386,18 @@ function ReminderStep({ m, clock, reminderDefaults, navigate }) {
           </Button>
           <Button type="submit" disabled={pending} aria-busy={pending} className={!agree ? 'bg-border text-muted-foreground hover:bg-border' : ''}>
             {pending && <Spinner />}
-            {pending ? 'Mengaktifkan…' : 'Aktifkan Pemantauan KPR'}
+            {pending ? 'Mengaktifkan…' : 'Aktifkan pemantauan KPR'}
           </Button>
         </>
       }
     >
-      <Section title="Atur reminder" desc="Pengaturan default sudah dipilih. Ubah bila perlu.">
+      <Section title="Atur pengingat" desc="Pengaturan default sudah dipilih. Ubah bila perlu.">
         <ReminderSettingsForm value={reminders} onChange={setReminders} dueDay={m.dueDay} isFixed={isFixed} fixedUntil={m.fixedUntil} errors={tried ? errors : {}} />
       </Section>
       <Section title="Ringkasan data">
         <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
           {sections.map((s) => (
-            <div key={s.title} className="flex flex-col gap-2.5 rounded-[18px] border border-border px-5 py-[18px]">
+            <div key={s.title} className="flex flex-col gap-2.5 rounded-xl border border-border px-5 py-[18px]">
               <div className="flex items-center justify-between gap-3">
                 <h3 className="text-[15px] font-extrabold">{s.title}</h3>
                 <button type="button" onClick={() => navigate(`${s.to}?edit=review`)} className="flex min-h-11 items-center gap-1.5 text-[13px] font-bold text-primary">

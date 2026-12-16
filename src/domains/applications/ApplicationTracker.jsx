@@ -2,19 +2,10 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import {
-  BadgeCheckIcon,
-  Building2Icon,
-  CalendarCheckIcon,
   CircleCheckIcon,
   CircleIcon,
-  CircleXIcon,
   ClockIcon,
-  FileSearchIcon,
   HeadsetIcon,
-  HistoryIcon,
-  LockIcon,
-  RulerIcon,
-  TriangleAlertIcon,
 } from "lucide-react";
 import { api, showDemoControls, mockControls } from "@/data/api";
 import { DOC_LABELS } from "@/data/documentRules";
@@ -24,12 +15,11 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/AppShell";
 import { ContactCsDialog } from "@/components/shared/dialogs";
-import { StatusStepper, Timeline } from "@/components/shared/progress";
+import { Timeline } from "@/components/shared/progress";
 import { UploadRow } from "@/components/shared/UploadRow";
 import {
   Chip,
   ErrorPanel,
-  IconBox,
   Panel,
   PanelTitle,
   PageSkeleton,
@@ -137,14 +127,8 @@ export function ApplicationTracker() {
   return (
     <>
       <PageHeader
-        title="My KPR"
-        subtitle={
-          app.status === "draft"
-            ? "Pengajuan kamu masih draft."
-            : app.status === "rejected"
-              ? "Keputusan bank sudah keluar."
-              : `Status pengajuan ${productName(app)} kamu`
-        }
+        title="Status pengajuan"
+        subtitle={[productName(app), app.selection?.bankName].filter(Boolean).join(" · ")}
       />
       {activeMortgage && <KprSwitch current="application" />}
       {app.status === "draft" ? (
@@ -164,9 +148,7 @@ function DraftChecklist({ app, onDeleted }) {
     <Panel className="max-w-[720px] gap-5 sm:p-7">
       <div className="flex flex-col gap-1.5">
         <Chip tone="mute">Draft</Chip>
-        <h2 className="text-[22px] font-extrabold">
-          Pengajuan Draft — {productName(app)}
-        </h2>
+        <PanelTitle>Pengajuan kamu belum dikirim</PanelTitle>
         <p className="text-[13px] text-muted-foreground">
           Terakhir diedit: {dateShort(app.updatedAt)}
         </p>
@@ -185,7 +167,7 @@ function DraftChecklist({ app, onDeleted }) {
               key={label}
               aria-current={state === "current" ? "step" : undefined}
               className={cn(
-                "flex items-center gap-3 rounded-xl px-3.5 py-3",
+                "flex items-center gap-3 rounded-lg px-3.5 py-3",
                 state === "current" && "bg-secondary",
               )}
             >
@@ -233,7 +215,7 @@ function DraftChecklist({ app, onDeleted }) {
       </ol>
       <div className="flex flex-wrap gap-3">
         <Button size="md" onClick={() => navigate(resumePath(app))}>
-          Lanjutkan Pengajuan
+          Lanjutkan pengajuan
         </Button>
         <Button
           size="md"
@@ -241,7 +223,7 @@ function DraftChecklist({ app, onDeleted }) {
           className="text-danger"
           onClick={() => setConfirm(true)}
         >
-          Hapus Draft
+          Hapus draft
         </Button>
       </div>
       <CancelApplicationDialog
@@ -280,7 +262,7 @@ function heroFor(app, snap) {
     { k: "Plafon", v: rupiah(s.loanAmount) },
     {
       k: "Bunga",
-      v: `${percentBps(s.fixedRateBps)} fixed ${s.fixedMonths / 12} th`,
+      v: `${percentBps(s.fixedRateBps)} tetap ${s.fixedMonths / 12} th`,
     },
     { k: "Tenor", v: tenorLabel(s.tenorMonths) },
     { k: "Cicilan", v: `${rupiah(s.estimatedPayment)}/bln` },
@@ -293,41 +275,35 @@ function heroFor(app, snap) {
       // Fresh from submit, nobody has looked at it yet: say it is queued, not that it is being checked.
       if (!reviewStarted(app))
         return {
-          tone: "info",
-          icon: ClockIcon,
-          tag: "Verifikasi Dokumen",
+          tag: "Verifikasi dokumen",
           title: "Pengajuan masuk antrean verifikasi dokumen",
-          body: `Tim ${brand.name} akan memeriksa kelengkapan dokumen sebelum diteruskan ke ${bn}. Jika ada yang perlu diperbarui, permintaannya muncul di halaman ini dan di Activity.`,
+          body: `Tim ${brand.name} akan memeriksa kelengkapan dokumen sebelum diteruskan ke ${bn}. Jika ada yang perlu diperbarui, permintaannya muncul di halaman ini dan di Aktivitas.`,
         };
-    // falls through
+      return {
+        tag: "Verifikasi dokumen",
+        title: "Dokumen sedang diverifikasi",
+        body: "Jika ada dokumen yang perlu diperbarui, permintaannya muncul di halaman ini dan di Aktivitas.",
+      };
     case "additional_docs_requested":
       return {
-        tone: "info",
-        icon: FileSearchIcon,
-        tag: "Verifikasi Dokumen",
-        title: "Dokumen sedang diverifikasi",
-        body: "Jika ada dokumen yang perlu diperbarui, permintaannya muncul di halaman ini dan di Activity.",
+        tag: "Verifikasi dokumen",
+        title: "Ada dokumen yang perlu diunggah ulang",
+        body: "Unggah ulang dokumen yang diminta di bawah ini supaya verifikasi bisa lanjut.",
       };
     case "bank_processing":
       return {
-        tone: "info",
-        icon: Building2Icon,
-        tag: "Proses Bank",
+        tag: "Proses bank",
         title: `${bn} sedang menganalisis pengajuan`,
-        body: "Biasanya 3–5 hari kerja. Kami kabari lewat notifikasi jika ada yang perlu kamu lengkapi.",
+        body: "Kami kabari lewat notifikasi jika ada yang perlu kamu lengkapi.",
       };
     case "appraisal":
       return {
-        tone: "info",
-        icon: RulerIcon,
         tag: "Appraisal",
         title: "Appraisal properti dijadwalkan",
         body: `Tim ${brand.name} akan mengonfirmasi jadwal survei properti dengan kamu lewat WhatsApp. Nilai appraisal bisa berbeda dari estimasi kamu.`,
       };
     case "approved":
       return {
-        tone: "ok",
-        icon: BadgeCheckIcon,
         tag: "Disetujui",
         title: "Pengajuan disetujui",
         body: `${bn} menyetujui pengajuan kamu. Angka final mengikuti offering letter.${app.productType === "takeover" ? " Berikutnya: pelunasan KPR lama, lalu akad KPR baru." : " Berikutnya: jadwal akad."}`,
@@ -335,9 +311,7 @@ function heroFor(app, snap) {
       };
     case "old_mortgage_settlement":
       return {
-        tone: "warn",
-        icon: TriangleAlertIcon,
-        tag: "Pelunasan KPR Lama",
+        tag: "Pelunasan KPR lama",
         title: "Pelunasan KPR lama sedang berjalan",
         body: `${bn} sedang menyelesaikan pelunasan KPR kamu di ${ob}. Tetap bayar cicilan bank lama sampai konfirmasi pelunasan resmi diterima. Jangan hentikan pembayaran sendiri.`,
         rows: [
@@ -354,9 +328,7 @@ function heroFor(app, snap) {
       };
     case "akad":
       return {
-        tone: "info",
-        icon: CalendarCheckIcon,
-        tag: app.productType === "takeover" ? "Akad KPR Baru" : "Akad",
+        tag: app.productType === "takeover" ? "Akad KPR baru" : "Akad",
         title: "Menunggu jadwal akad",
         body:
           app.productType === "takeover"
@@ -366,14 +338,12 @@ function heroFor(app, snap) {
       };
     case "disbursed":
       return {
-        tone: "ok",
-        icon: CircleCheckIcon,
         tag: "Selesai",
         title: `${productName(app)} selesai`,
         body:
           app.productType === "takeover"
             ? `KPR di ${ob} sudah ditutup. KPR baru di ${bn} aktif. Pemantauan memakai data final akad, bukan estimasi simulasi.`
-            : `KPR kamu di ${bn} sudah aktif. Reminder pembayaran otomatis dijadwalkan.`,
+            : `KPR kamu di ${bn} sudah aktif. Pengingat pembayaran sudah dijadwalkan.`,
         rows: finalRows,
         cta: true,
       };
@@ -381,6 +351,13 @@ function heroFor(app, snap) {
       return null;
   }
 }
+
+const DOC_STATE = {
+  pending: { v: "Belum diunggah", tone: "mute" },
+  uploaded: { v: "Diterima" },
+  verified: { v: "Terverifikasi", tone: "ok" },
+  needs_update: { v: "Perlu diperbarui", tone: "warn" },
+};
 
 function Tracker({ app, snap, onChange, reload }) {
   const navigate = useNavigate();
@@ -390,6 +367,7 @@ function Tracker({ app, snap, onChange, reload }) {
   const rejected = app.status === "rejected";
   const hero = heroFor(app, snap);
   const pending = app.pendingActions ?? [];
+  const docs = app.requiredDocuments.filter((d) => d.required || app.documents[d.type]);
   const upload = (type) => async (file, onProgress) => {
     const next = await api.applications.uploadDocument(
       app.id,
@@ -401,173 +379,77 @@ function Tracker({ app, snap, onChange, reload }) {
   };
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-      <div className="flex min-w-0 flex-col gap-6">
-        {hero && !rejected && (
-          <section
-            className={cn(
-              "flex flex-col gap-3.5 rounded-card p-6 shadow-card sm:p-7",
-              hero.tone === "warn"
-                ? "border border-warning-border bg-warning-bg"
-                : "bg-card",
-            )}
-          >
-            <div className="flex items-center gap-3">
-              <IconBox
-                icon={hero.icon}
-                tone={hero.tone === "info" ? "primary" : hero.tone}
-                size="lg"
-              />
-              <div className="flex flex-col gap-0.5">
-                <span
-                  className={cn(
-                    "text-xs font-extrabold",
-                    hero.tone === "warn"
-                      ? "text-warning"
-                      : hero.tone === "ok"
-                        ? "text-success"
-                        : "text-primary",
-                  )}
-                >
-                  {hero.tag}
-                </span>
-                <h2 className="text-xl font-extrabold">{hero.title}</h2>
-              </div>
-            </div>
-            <p className="text-sm leading-[22px] text-foreground">{hero.body}</p>
-            {hero.rows && <SummaryRows size="sm" rows={hero.rows} />}
-            {hero.cta && (
-              <Button
-                className="w-fit"
-                size="md"
-                onClick={() => navigate("/my-kpr/overview")}
-              >
-                Pantau KPR {app.productType === "takeover" ? "Baru" : "Saya"}
-              </Button>
-            )}
-          </section>
-        )}
+    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+      <div className="flex min-w-0 flex-col gap-5">
+        <Panel className="gap-5 sm:p-8">
+          <Chip tone={rejected ? "bad" : ["approved", "disbursed"].includes(app.status) ? "ok" : "warn"}>
+            {rejected ? "Pengajuan ditolak" : hero.tag}
+          </Chip>
+          <div className="flex flex-col gap-3">
+            <h2 className="text-[30px] leading-[1.15] font-display text-pretty sm:text-[38px]">
+              {rejected ? `${s?.bankName ?? "Bank"} belum menyetujui pengajuan ini` : hero.title}
+            </h2>
+            {!rejected && <p className="max-w-[640px] text-sm leading-[22px] text-muted-foreground">{hero.body}</p>}
+          </div>
+          {hero?.rows && <SummaryRows size="sm" rows={hero.rows} />}
+          {hero?.cta && (
+            <Button className="w-fit" size="md" onClick={() => navigate("/my-kpr/overview")}>
+              Pantau KPR {app.productType === "takeover" ? "baru" : "saya"}
+            </Button>
+          )}
+          <Timeline
+            label="Tahapan pengajuan"
+            steps={trackerSteps(app).map(({ label, state, date, eta }) => ({
+              label,
+              state,
+              sub: state === "current" ? `Sedang berlangsung · ${eta}` : state === "todo" ? eta : date,
+            }))}
+          />
+        </Panel>
         {!rejected && <StageNoteCard app={app} />}
 
         {pending.length > 0 && (
-          <section className="flex flex-col gap-3 rounded-card border border-warning-border bg-warning-bg p-6">
-            <span className="flex items-center gap-2 text-[13px] font-extrabold text-warning">
-              <TriangleAlertIcon className="size-4" aria-hidden />
-              Permintaan tim {brand.name} · {dateShort(pending[0].requestedAt)}
-            </span>
+          <section className="flex flex-col gap-3.5 rounded-card border border-warning-border bg-warning-bg p-5 sm:p-6">
+            <PanelTitle sub={`Permintaan tim ${brand.name} · ${dateShort(pending[0].requestedAt)}`}>Dokumen perlu diperbarui</PanelTitle>
             <PendingDocs app={app} />
-            <p className="text-sm text-foreground">
-              Upload ulang langsung di daftar dokumen di bawah.
-            </p>
+            <div className="flex flex-col gap-3">
+              {docs
+                .filter((d) => app.documents[d.type]?.status === "needs_update")
+                .map((d) => (
+                  <UploadRow key={d.type} doc={d} state={app.documents[d.type]} compact onUpload={upload(d.type)} rules={snap.config.upload} />
+                ))}
+            </div>
           </section>
         )}
 
-        <Panel className="sm:p-7">
-          <div className="flex flex-col gap-2">
-            <Chip
-              tone={
-                rejected ? "bad" : app.status === "disbursed" ? "ok" : "info"
-              }
-              icon={rejected ? CircleXIcon : ClockIcon}
-            >
-              {rejected
-                ? "Pengajuan Ditolak"
-                : `Status: ${STATUS_LABEL[app.status]}`}
-            </Chip>
-            <h2 className="text-[22px] leading-[30px] font-extrabold">
-              Pengajuan {productName(app)} — {s?.bankName}
-            </h2>
-          </div>
-          {app.productType === "primary" ? (
-            <StatusStepper steps={trackerSteps(app)} />
-          ) : (
-            <Timeline
-              label="Status pengajuan"
-              steps={trackerSteps(app).map((x) => ({
-                label: x.label,
-                date:
-                  x.state === "current"
-                    ? "Sekarang"
-                    : x.state === "done" || x.state === "rejected"
-                      ? x.date
-                      : "",
-                state: x.state === "rejected" ? "current" : x.state,
-              }))}
-            />
-          )}
-        </Panel>
-
-        {rejected ? (
-          <section className="flex flex-col gap-4 rounded-card border-t-4 border-danger-solid bg-card p-6 shadow-card sm:p-7">
-            <div className="flex flex-col gap-1.5">
-              <span className="text-[13px] font-bold text-muted-foreground">
-                Alasan penolakan
-              </span>
-              <span className="text-lg leading-[26px] font-extrabold">
-                {app.rejection?.displayReason}
-              </span>
-            </div>
-            <div className="flex flex-col gap-2">
-              <span className="text-[13px] font-extrabold text-muted-foreground">
-                Yang dapat dilakukan
-              </span>
-              {[
-                "Pilih tenor lebih panjang",
-                app.optimizationMode === "topup"
-                  ? "Kurangi dana tambahan"
-                  : "Kurangi jumlah pinjaman atau tambah uang muka",
-                "Pilih program bank lain",
-              ].map((t) => (
-                <span key={t} className="flex items-center gap-2.5 text-sm">
-                  <span
-                    className="size-1.5 shrink-0 rounded-full bg-primary"
-                    aria-hidden
-                  />
-                  {t}
-                </span>
-              ))}
-              <span className="text-xs text-muted-foreground">
-                Saran ini tidak menjamin persetujuan pada pengajuan berikutnya.
-              </span>
+        {rejected && (
+          <Panel className="sm:p-7">
+            <PanelTitle>Alasan bank</PanelTitle>
+            <p className="text-base leading-6 font-bold">{app.rejection?.displayReason}</p>
+            <div className="flex flex-col gap-2 text-sm leading-[22px]">
+              <h3 className="font-bold">Yang bisa kamu lakukan</h3>
+              <ul className="flex list-disc flex-col gap-1 pl-5">
+                <li>Pilih tenor lebih panjang</li>
+                <li>{app.optimizationMode === "topup" ? "Kurangi dana tambahan" : "Kurangi jumlah pinjaman atau tambah uang muka"}</li>
+                <li>Pilih program bank lain</li>
+              </ul>
+              <span className="text-xs text-muted-foreground">Saran ini tidak menjamin persetujuan pada pengajuan berikutnya.</span>
             </div>
             <RejectedActions app={app} />
-            <span className="flex items-center gap-2 text-xs text-muted-foreground">
-              <HistoryIcon className="size-3.5" aria-hidden />
-              Pengajuan ke {s?.bankName} · ditolak{" "}
-              {dateShort(app.rejection?.rejectedAt)} · tetap tersimpan di
-              riwayat
-            </span>
-          </section>
-        ) : (
-          <Panel className="sm:p-7">
-            <h2 className="text-lg font-extrabold">Dokumen</h2>
-            <div className="flex flex-col gap-3">
-              {app.requiredDocuments
-                .filter((d) => d.required || app.documents[d.type])
-                .map((d) => (
-                  <UploadRow
-                    key={d.type}
-                    doc={d}
-                    state={app.documents[d.type]}
-                    readOnly={app.documents[d.type]?.status !== "needs_update"}
-                    compact
-                    onUpload={upload(d.type)}
-                    rules={snap.config.upload}
-                  />
-                ))}
-            </div>
+            <span className="text-xs text-muted-foreground">Ditolak {dateShort(app.rejection?.rejectedAt)} · tetap tersimpan di riwayat</span>
           </Panel>
         )}
       </div>
 
-      <div className="flex min-w-0 flex-col gap-6">
-        <Panel>
-          <div className="flex items-center justify-between gap-2.5">
-            <h2 className="text-lg font-extrabold">Program dipilih</h2>
-            <Chip tone="mute" icon={LockIcon}>
-              Read-only
-            </Chip>
-          </div>
+      <div className="flex min-w-0 flex-col gap-5">
+        {!rejected && (
+          <Panel className="gap-2">
+            <PanelTitle>Dokumen</PanelTitle>
+            <SummaryRows size="sm" rows={docs.map((d) => ({ k: d.label, ...(DOC_STATE[app.documents[d.type]?.status] ?? DOC_STATE.pending) }))} />
+          </Panel>
+        )}
+        <Panel className="gap-2">
+          <PanelTitle>Program dipilih</PanelTitle>
           <SummaryRows
             size="sm"
             rows={[
@@ -606,22 +488,23 @@ function Tracker({ app, snap, onChange, reload }) {
             ]}
           />
           <p className="text-xs text-muted-foreground">
-            Data yang sudah dikirim tidak bisa diubah bebas. Ajukan perubahan
-            lewat CS.
+            Data yang sudah dikirim tidak bisa diubah sendiri. Hubungi CS kalau
+            ada yang perlu dikoreksi.
           </p>
         </Panel>
         <div className="flex flex-col gap-2.5">
-          <Button variant="neutral" size="md" onClick={() => setCs(true)}>
-            <HeadsetIcon aria-hidden />
+          <Button variant="outline" size="md" className="justify-between" onClick={() => setCs(true)}>
             Hubungi CS
+            <HeadsetIcon aria-hidden />
           </Button>
           {CANCELLABLE.includes(app.status) && (
             <Button
-              variant="destructive-soft"
+              variant="ghost"
               size="md"
+              className="text-danger hover:bg-danger-bg"
               onClick={() => setCancel(true)}
             >
-              Batalkan Pengajuan
+              Batalkan pengajuan
             </Button>
           )}
         </div>
@@ -637,7 +520,7 @@ function Tracker({ app, snap, onChange, reload }) {
         onOpenChange={setCancel}
         title="Yakin batalkan pengajuan ini?"
         body={`Pengajuan akan ditarik dari ${s?.bankName}.`}
-        confirmLabel="Ya, Batalkan"
+        confirmLabel="Ya, batalkan"
         onDone={() => {
           toast("Pengajuan dibatalkan.");
           navigate("/", { replace: true });
@@ -685,16 +568,16 @@ function DemoControls({ app, reload }) {
     reload();
   };
   return (
-    <div className="flex flex-col gap-2.5 rounded-3xl border border-dashed border-input p-[18px]">
-      <span className="text-[11px] font-extrabold tracking-[0.5px] text-muted-foreground">
-        MODE DEMO · SIMULASI RESPONS BANK
+    <div className="flex flex-col gap-2.5 rounded-card border border-dashed border-input p-[18px]">
+      <span className="text-[13px] font-bold text-muted-foreground">
+        Mode demo: simulasi respons bank
       </span>
       <div className="flex flex-wrap gap-2">
         {at < flow.length - 1 && (
           <button
             type="button"
             onClick={act(mockControls.advanceApplication)}
-            className="h-11 rounded-full bg-foreground px-3.5 text-xs font-bold text-white"
+            className="min-h-11 rounded-md bg-primary px-3.5 text-[13px] font-bold text-white"
           >
             Majukan ke: {STATUS_LABEL[flow[at + 1]]}
           </button>
@@ -704,7 +587,7 @@ function DemoControls({ app, reload }) {
           <button
             type="button"
             onClick={act(mockControls.rejectApplication)}
-            className="h-11 rounded-full border border-foreground px-3.5 text-xs font-bold"
+            className="min-h-11 rounded-md border border-border bg-card px-3.5 text-[13px] font-bold hover:border-primary"
           >
             Simulasikan ditolak
           </button>
@@ -720,14 +603,14 @@ function DemoControls({ app, reload }) {
                   : "bank_statement",
               ),
             )}
-            className="h-11 rounded-full border border-foreground px-3.5 text-xs font-bold"
+            className="min-h-11 rounded-md border border-border bg-card px-3.5 text-[13px] font-bold hover:border-primary"
           >
             Minta dokumen tambahan
           </button>
         )}
       </div>
-      <Link to="/activity" className="text-xs font-bold text-primary underline">
-        Lihat event di Activity
+      <Link to="/activity" className="flex min-h-11 w-fit items-center text-[13px] font-bold text-link hover:underline">
+        Lihat di Aktivitas
       </Link>
     </div>
   );

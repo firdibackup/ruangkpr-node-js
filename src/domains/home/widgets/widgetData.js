@@ -44,12 +44,12 @@ export function widgetLock(id, m, d) {
     case 'interestLeft':
       return scheduleLock(m, d, 'menghitung total bunga tersisa')
     case 'fixedCountdown':
-      return d.mode === null ? lock('jenis bunga', 'menghitung sisa masa fixed', KPR_DATA) : null
+      return d.mode === null ? lock('jenis bunga', 'menghitung sisa masa bunga tetap', KPR_DATA) : null
     case 'floatingImpact':
-      if (d.mode === null) return lock('jenis bunga', 'melihat dampak floating', KPR_DATA)
-      if (d.mode === 'floating') return d.previousPayment > 0 ? null : lock('cicilan fixed terakhir', 'membandingkan cicilan sebelum dan sesudah floating', KPR_DATA)
-      if (!m.estimatedFloatingRateBps) return lock('estimasi bunga floating', 'melihat dampak setelah masa fixed', KPR_DATA)
-      return scheduleLock(m, d, 'melihat dampak setelah masa fixed')
+      if (d.mode === null) return lock('jenis bunga', 'melihat dampak bunga mengambang', KPR_DATA)
+      if (d.mode === 'floating') return d.previousPayment > 0 ? null : lock('cicilan terakhir saat bunga tetap', 'membandingkan cicilan sebelum dan sesudah bunga mengambang', KPR_DATA)
+      if (!m.estimatedFloatingRateBps) return lock('estimasi bunga mengambang', 'melihat dampak setelah bunga tetap berakhir', KPR_DATA)
+      return scheduleLock(m, d, 'melihat dampak setelah bunga tetap berakhir')
     case 'progress': {
       if (d.paidRatio != null) return null
       const gap = progressGap(m, 'home')
@@ -65,7 +65,7 @@ export function widgetLock(id, m, d) {
 export const opportunityPotential = (opp) => ({ takeover: opp?.cheaperProgramCount > 0, topup: opp?.maxGrossTopup > 0 })
 
 // Today's balance, then the balance at the end of each schedule year until it reaches zero.
-export const balanceProjection = (d) => [{ label: 'Kini', balance: d.schedule.rows[0].openingBalance }, ...d.schedule.yearly.map((y) => ({ label: y.year, balance: y.closingBalance }))]
+export const balanceProjection = (d) => [{ label: 'Sekarang', balance: d.schedule.rows[0].openingBalance }, ...d.schedule.yearly.map((y) => ({ label: y.year, balance: y.closingBalance }))]
 
 export function remainingInterest(d) {
   const { interest, payment } = d.schedule.totals
@@ -90,7 +90,7 @@ export function tenorProgress(m, clock) {
 
 // Akad → past rate periods → today's period (and the estimated floating one while fixed) → payoff.
 export function journeySteps(m, d) {
-  const rate = (type, bps) => `${type === 'fixed' ? 'Fixed' : 'Floating'} ${percentBps(bps)}`
+  const rate = (type, bps) => `${type === 'fixed' ? 'Bunga tetap' : 'Bunga mengambang'} ${percentBps(bps)}`
   const steps = [{ label: 'Akad kredit', sub: m.bankName, date: dateShort(m.startDate), state: 'done' }]
   for (const p of m.rateHistory ?? []) {
     if (p.endDate) steps.push({ label: rate(p.type, p.rateBps), sub: `${dateShort(p.startDate)} – ${dateShort(p.endDate)}`, state: 'done' })
@@ -99,7 +99,7 @@ export function journeySteps(m, d) {
   else if (d.mode === 'floating') steps.push({ label: rate('floating', m.currentRateBps), sub: 'Saat ini', state: 'current' })
   else {
     steps.push({ label: rate('fixed', m.currentRateBps), sub: `Saat ini · sampai ${dateShort(m.fixedUntil)}`, state: 'current' })
-    steps.push({ label: m.estimatedFloatingRateBps ? `Floating ± ${percentBps(m.estimatedFloatingRateBps)}` : 'Floating', sub: `Estimasi mulai ${dateShort(addDays(m.fixedUntil, 1))}`, state: 'estimate' })
+    steps.push({ label: m.estimatedFloatingRateBps ? `Bunga mengambang ± ${percentBps(m.estimatedFloatingRateBps)}` : 'Bunga mengambang', sub: `Estimasi mulai ${dateShort(addDays(m.fixedUntil, 1))}`, state: 'estimate' })
   }
   steps.push({ label: 'Lunas', sub: d.estimatedEndDate ? 'Perkiraan' : 'Belum dapat dihitung', date: d.estimatedEndDate ? monthYear(d.estimatedEndDate) : undefined, state: 'todo' })
   return steps
@@ -123,7 +123,7 @@ export function upcomingReminders(m, d, clock, limit = 3) {
   const r = m.reminders
   if (!r) return []
   const items = r.payment.map((n) => ({ date: addDays(d.nextDue, -n), label: n ? `Cicilan H-${n}` : 'Cicilan hari-H' }))
-  if (isFixed(d) && m.fixedUntil) items.push(...r.fixedExpiry.map((n) => ({ date: addDays(m.fixedUntil, -n), label: `Akhir fixed H-${n}` })))
+  if (isFixed(d) && m.fixedUntil) items.push(...r.fixedExpiry.map((n) => ({ date: addDays(m.fixedUntil, -n), label: `Bunga tetap berakhir H-${n}` })))
   return items
     .filter((x) => x.date >= clock)
     .sort((a, b) => a.date.localeCompare(b.date))

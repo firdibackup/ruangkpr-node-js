@@ -14,7 +14,7 @@ export function InterestLeftWidget({ d }) {
   return (
     <StatWidget
       to="/my-kpr/amortization"
-      label="Total Bunga Tersisa"
+      label="Total bunga tersisa"
       value={rupiahShort(interest)}
     >
       <span className="text-[13px] text-muted-foreground">
@@ -34,12 +34,12 @@ export function EquityWidget({ m, d }) {
   return (
     <StatWidget
       to="/my-kpr/property"
-      label="Equity Rumah"
+      label="Ekuitas rumah"
       value={rupiahShort(equity)}
     >
       <span
         role="img"
-        aria-label={`Equity ${percentRatio(share, 0)} dari estimasi nilai rumah`}
+        aria-label={`Ekuitas ${percentRatio(share, 0)} dari estimasi nilai rumah`}
         className="flex h-2.5 overflow-hidden rounded-full bg-chart-interest"
       >
         <span
@@ -76,7 +76,7 @@ export function DtiWidget({ d }) {
       className="gap-2 border border-transparent transition-colors hover:border-primary/30"
     >
       <span className="flex items-center justify-between gap-2 text-[13px] font-extrabold text-muted-foreground">
-        Rasio Cicilan
+        Rasio cicilan
         <Chip tone={tone}>{DTI_ZONE[tone][0]}</Chip>
       </span>
       <DtiGauge d={d} />
@@ -110,7 +110,7 @@ export function DtiGauge({ d, showZone = false }) {
           }}
         />
         <span className="absolute inset-x-[14%] top-[28%] aspect-square rounded-full bg-card" />
-        <span className="absolute inset-x-0 bottom-0 text-center text-[1.75em] leading-none font-extrabold tabular">
+        <span className="absolute inset-x-0 bottom-0 text-center text-[1.75em] leading-none font-display tabular">
           {percentRatio(dtiRatio, 0)}
         </span>
       </span>

@@ -7,10 +7,10 @@ import { ProgressBar } from './ui'
 const VIEW = {
   pending: { icon: UploadIcon, box: 'bg-muted text-muted-foreground', chip: 'bg-muted text-muted-foreground', text: 'Belum diunggah', border: 'border-border' },
   uploading: { icon: LoaderCircleIcon, box: 'bg-secondary text-primary', chip: 'bg-secondary text-primary', text: 'Mengunggah', border: 'border-border' },
-  uploaded: { icon: FileCheckIcon, box: 'bg-success-bg text-success', chip: 'bg-success-bg text-success', text: '✓ Terunggah', border: 'border-border' },
-  verified: { icon: FileCheckIcon, box: 'bg-success-bg text-success', chip: 'bg-success-bg text-success', text: '✓ Terverifikasi', border: 'border-border' },
-  needs_update: { icon: TriangleAlertIcon, box: 'bg-warning-bg text-warning', chip: 'bg-warning-bg text-warning', text: '⚠ Perlu diperbarui', border: 'border-warning-border' },
-  error: { icon: FileXIcon, box: 'bg-danger-bg text-danger', chip: 'bg-danger-bg text-danger', text: '✕ Gagal', border: 'border-danger-border' },
+  uploaded: { icon: FileCheckIcon, box: 'bg-success-bg text-success', chip: 'bg-success-bg text-success', text: 'Terunggah', border: 'border-border' },
+  verified: { icon: FileCheckIcon, box: 'bg-success-bg text-success', chip: 'bg-success-bg text-success', text: 'Terverifikasi', border: 'border-border' },
+  needs_update: { icon: TriangleAlertIcon, box: 'bg-warning-bg text-warning', chip: 'bg-warning-bg text-warning', text: 'Perlu diperbarui', border: 'border-warning-border' },
+  error: { icon: FileXIcon, box: 'bg-danger-bg text-danger', chip: 'bg-danger-bg text-danger', text: 'Gagal', border: 'border-danger-border' },
 }
 
 // Document checklist row (artifact C23): pending → uploading → uploaded / error, retry per item.
@@ -40,11 +40,11 @@ export function UploadRow({ doc, state, onUpload, readOnly = false, compact = fa
     }
   }
 
-  const buttonLabel = status === 'error' ? 'Coba Lagi' : ['uploaded', 'verified'].includes(status) ? 'Ganti' : status === 'needs_update' ? 'Upload ulang' : 'Upload'
+  const buttonLabel = status === 'error' ? 'Coba lagi' : ['uploaded', 'verified'].includes(status) ? 'Ganti' : status === 'needs_update' ? 'Upload ulang' : 'Upload'
   const sub = ['uploaded', 'verified', 'needs_update'].includes(status) && state?.fileName ? `${state.fileName}${state.fromProfile ? ' · dari Profil' : ''}` : doc.hint
 
   return (
-    <div className={cn('flex flex-col gap-2.5 rounded-2xl border bg-card', compact ? 'p-3.5' : 'p-4', v.border)}>
+    <div className={cn('flex flex-col gap-2.5 rounded-xl border bg-card', compact ? 'p-3.5' : 'p-4', v.border)}>
       <div className="flex flex-wrap items-center gap-3.5">
         <span className={cn('flex size-11 shrink-0 items-center justify-center rounded-lg', v.box)} aria-hidden>
           <Icon className={cn('size-5', status === 'uploading' && 'animate-spin')} />
@@ -61,7 +61,7 @@ export function UploadRow({ doc, state, onUpload, readOnly = false, compact = fa
           {status === 'uploading' ? `Mengunggah ${local?.pct ?? 0}%` : v.text}
         </span>
         {canAct && (
-          <button type="button" onClick={pick} className="h-10 rounded-full bg-secondary px-[18px] text-[13px] font-bold text-primary hover:bg-secondary-hover" aria-label={`${buttonLabel} ${doc.label}`}>
+          <button type="button" onClick={pick} className="h-11 rounded-md border border-input bg-card px-[18px] text-sm font-bold text-primary hover:bg-muted" aria-label={`${buttonLabel} ${doc.label}`}>
             {buttonLabel}
           </button>
         )}

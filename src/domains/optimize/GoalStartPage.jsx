@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { HandCoinsIcon, LinkIcon, ListOrderedIcon } from 'lucide-react'
+import { LinkIcon } from 'lucide-react'
 import { api } from '@/data/api'
 import { useForm } from '@/lib/hooks'
 import { GOALS, PURPOSES, moneyInput, rupiah, toMoney } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { ErrorSummary, FormGrid, MoneyField, RadioCards, SelectField, TextField } from '@/components/shared/fields'
-import { ErrorPanel, IconBox, Notice, Panel, PageSkeleton, Spinner } from '@/components/shared/ui'
+import { ErrorPanel, Notice, Panel, PanelTitle, PageSkeleton, Spinner } from '@/components/shared/ui'
 import { productName, resumePath } from '@/domains/applications/meta'
 import { IncomeDialog } from '@/domains/profile/ProfilePages'
 import { OptimizeHeader, modeName, useOptimize } from './shared'
@@ -84,10 +84,7 @@ export function GoalStartPage() {
         </div>
         <ErrorSummary show={form.showSummary} count={Object.keys(form.errors).length} />
         <Panel className="gap-5 sm:p-7">
-          <div className="flex items-center gap-3">
-            <IconBox icon={v.mode === 'topup' ? HandCoinsIcon : ListOrderedIcon} />
-            <h2 className="text-lg font-extrabold">{v.mode === 'topup' ? 'Kebutuhan dana' : 'Prioritas hasil'}</h2>
-          </div>
+          <PanelTitle>{v.mode === 'topup' ? 'Kebutuhan dana' : 'Prioritas hasil'}</PanelTitle>
           <FormGrid>
             {v.mode === 'takeover' ? (
               <RadioCards label="Tujuan utama" layout="column" span options={GOALS} {...form.bind('goal')} />
@@ -116,7 +113,7 @@ export function GoalStartPage() {
         <div className="flex justify-end">
           <Button type="submit" disabled={pending} aria-busy={pending}>
             {pending && <Spinner />}
-            Lihat Kondisi KPR
+            Lihat kondisi KPR
           </Button>
         </div>
       </form>

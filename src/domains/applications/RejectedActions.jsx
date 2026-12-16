@@ -31,11 +31,11 @@ export function RejectedActions({ app }) {
     <div className="flex flex-wrap gap-3">
       <Button size="md" onClick={() => run('clone')} disabled={!!pending} aria-busy={pending === 'clone'}>
         {pending === 'clone' && <Spinner />}
-        Ajukan ke Bank Lain
+        Ajukan ke bank lain
       </Button>
       <Button size="md" variant="outline" onClick={() => run('fix')} disabled={!!pending} aria-busy={pending === 'fix'}>
         {pending === 'fix' && <Spinner />}
-        Perbaiki &amp; Ajukan Ulang
+        Perbaiki dan ajukan ulang
       </Button>
     </div>
   )

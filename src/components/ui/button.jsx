@@ -3,15 +3,16 @@ import { cva } from "class-variance-authority";
 import { cn } from "cn"
 import { Slot } from "radix-ui"
 
-// Pill buttons from the approved artifact: 52px primary CTA, 44px minimum touch target. `inverse` is the aqua
-// CTA for dark surfaces (hero cards); never put it on a light background.
+// One teal main action per view with ink text, quiet white buttons beside it. On a mint panel the main action is
+// `ink`; `inverse` is the same teal, kept as the name for ink panels. 44px minimum touch target.
 const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 rounded-full border border-transparent text-sm font-bold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:bg-disabled disabled:text-disabled-foreground disabled:border-transparent aria-disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 rounded-md border border-transparent text-sm font-bold whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:bg-disabled disabled:text-disabled-foreground disabled:border-transparent aria-disabled:cursor-not-allowed [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed",
-        outline: "border-primary bg-card text-primary hover:bg-secondary",
+        default: "bg-cta text-cta-foreground hover:bg-cta-hover active:bg-cta-pressed",
+        ink: "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-pressed",
+        outline: "border-border bg-card text-primary hover:border-primary hover:bg-card",
         secondary: "bg-secondary text-primary hover:bg-secondary-hover",
         neutral: "border-border bg-card text-foreground hover:bg-muted",
         destructive: "bg-danger-solid text-white hover:bg-danger",
@@ -21,11 +22,11 @@ const buttonVariants = cva(
         link: "h-auto! px-0! text-link underline-offset-4 hover:underline",
       },
       size: {
-        default: "h-13 px-7",
-        md: "h-12 px-6",
-        sm: "h-11 px-5",
+        default: "h-12 px-6",
+        md: "h-[46px] px-5",
+        sm: "h-11 px-4.5",
         xs: "h-10 px-4 text-[13px]",
-        icon: "size-11 rounded-xl",
+        icon: "size-11",
       },
     },
     defaultVariants: {

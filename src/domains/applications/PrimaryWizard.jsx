@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { BriefcaseIcon, FileTextIcon, HandCoinsIcon, HouseIcon, LandmarkIcon, PencilIcon, UserIcon } from 'lucide-react'
+import { PencilIcon } from 'lucide-react'
 import { api, showDemoControls } from '@/data/api'
 import { uploadHint } from '@/data/documentRules'
 import { PrivacyNotice } from '@/domains/legal/LegalPages'
@@ -14,7 +14,7 @@ import { CheckboxField } from '@/components/shared/fields'
 import { UnsavedChangesGuard } from '@/components/shared/dialogs'
 import { WizardProgress } from '@/components/shared/progress'
 import { UploadRow } from '@/components/shared/UploadRow'
-import { Chip, Disclaimer, ErrorPanel, IconBox, Notice, Panel, PageSkeleton, ProgressBar, Spinner, SummaryRows } from '@/components/shared/ui'
+import { Chip, Disclaimer, ErrorPanel, Notice, Panel, PageSkeleton, ProgressBar, Spinner, SummaryRows } from '@/components/shared/ui'
 import { activeApplication } from '@/domains/home/selectHomeState'
 import { CancelApplicationDialog } from './CancelApplicationDialog'
 import { PRIMARY_PHASES, PRIMARY_STEPS, primaryProgress, productName, resumePath } from './meta'
@@ -183,7 +183,7 @@ export function DocumentsStep({ app, onChange, fromReview, go, uploadRules }) {
         <PrivacyNotice documents />
         <Panel>
           <div className="flex flex-col gap-1">
-            <h2 className="text-lg font-extrabold">Dokumen pengajuan</h2>
+            <h2 className="text-[22px] leading-7 font-display">Dokumen pengajuan</h2>
             <p className="text-[13px] leading-5 text-muted-foreground">Pratinjau dokumen tidak ditampilkan demi keamanan.</p>
           </div>
           <div className="flex flex-col gap-3">
@@ -208,7 +208,7 @@ export function DocumentsStep({ app, onChange, fromReview, go, uploadRules }) {
       {/* Same counter aside as the Take Over documents step. */}
       <aside className="flex flex-col gap-3.5 rounded-card bg-card p-6 shadow-card xl:sticky xl:top-6">
         <span className="text-[13px] font-extrabold text-muted-foreground">Dokumen wajib</span>
-        <span className="text-[30px] font-extrabold" role="status">
+        <span className="text-[30px] font-display" role="status">
           {done} <span className="text-base text-muted-foreground">dari {required.length} terunggah</span>
         </span>
         <ProgressBar value={(done / Math.max(1, required.length)) * 100} label="Dokumen wajib terunggah" barClassName="bg-success-solid" />
@@ -223,18 +223,17 @@ export function DocumentsStep({ app, onChange, fromReview, go, uploadRules }) {
   )
 }
 
-function ReviewSection({ icon, title, ok, onEdit, children }) {
+function ReviewSection({ title, ok, onEdit, children }) {
   return (
     <Panel className="gap-3.5">
       <div className="flex items-center gap-3">
-        <IconBox icon={icon} />
-        <h2 className="flex-1 text-[17px] font-extrabold">{title}</h2>
-        <Button variant="neutral" size="xs" onClick={onEdit} className="h-9 text-primary">
+        <h2 className="flex-1 text-2xl leading-8 font-display">{title}</h2>
+        <Button variant="neutral" size="xs" onClick={onEdit} className="min-h-11">
           <PencilIcon aria-hidden />
           Edit
         </Button>
       </div>
-      <Chip tone={ok ? 'ok' : 'warn'}>{ok ? '✓ Lengkap' : '⚠ Belum lengkap'}</Chip>
+      <Chip tone={ok ? 'ok' : 'warn'}>{ok ? 'Lengkap' : 'Belum lengkap'}</Chip>
       {children}
     </Panel>
   )
@@ -272,7 +271,7 @@ function ReviewStep({ app, go }) {
   return (
     <div className="flex flex-col gap-6">
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <ReviewSection icon={UserIcon} title="Data Diri" ok={personalOk} onEdit={() => edit(1)}>
+        <ReviewSection title="Data Diri" ok={personalOk} onEdit={() => edit(1)}>
           <SummaryRows
             size="sm"
             rows={[
@@ -284,7 +283,7 @@ function ReviewStep({ app, go }) {
             ]}
           />
         </ReviewSection>
-        <ReviewSection icon={BriefcaseIcon} title="Pekerjaan & Penghasilan" ok={employmentOk} onEdit={() => edit(2)}>
+        <ReviewSection title="Pekerjaan & Penghasilan" ok={employmentOk} onEdit={() => edit(2)}>
           <SummaryRows
             size="sm"
             rows={[
@@ -295,7 +294,7 @@ function ReviewStep({ app, go }) {
             ]}
           />
         </ReviewSection>
-        <ReviewSection icon={HouseIcon} title="Properti" ok={propertyOk} onEdit={() => edit(3)}>
+        <ReviewSection title="Properti" ok={propertyOk} onEdit={() => edit(3)}>
           <SummaryRows
             size="sm"
             rows={[
@@ -306,7 +305,7 @@ function ReviewStep({ app, go }) {
             ]}
           />
         </ReviewSection>
-        <ReviewSection icon={HandCoinsIcon} title="Pinjaman" ok={loanOk} onEdit={() => edit(4)}>
+        <ReviewSection title="Pinjaman" ok={loanOk} onEdit={() => edit(4)}>
           <SummaryRows
             size="sm"
             rows={[
@@ -316,7 +315,7 @@ function ReviewStep({ app, go }) {
             ]}
           />
         </ReviewSection>
-        <ReviewSection icon={LandmarkIcon} title="Program Dipilih" ok={!!s} onEdit={() => edit(5)}>
+        <ReviewSection title="Program Dipilih" ok={!!s} onEdit={() => edit(5)}>
           <SummaryRows
             size="sm"
             rows={
@@ -333,7 +332,7 @@ function ReviewStep({ app, go }) {
             }
           />
         </ReviewSection>
-        <ReviewSection icon={FileTextIcon} title="Dokumen" ok={docsOk} onEdit={() => edit(6)}>
+        <ReviewSection title="Dokumen" ok={docsOk} onEdit={() => edit(6)}>
           <div className="flex flex-wrap gap-2">
             {app.requiredDocuments.map((d) => {
               const ok = ['uploaded', 'verified'].includes(app.documents[d.type]?.status)
@@ -348,7 +347,7 @@ function ReviewStep({ app, go }) {
       </div>
 
       <Panel>
-        <h2 className="text-[17px] font-extrabold">Persetujuan</h2>
+        <h2 className="text-[22px] leading-7 font-display">Persetujuan</h2>
         <CheckboxField label="Data yang saya berikan benar dan dapat dipertanggungjawabkan." checked={consents.dataAccuracy} onChange={(v) => setConsents((c) => ({ ...c, dataAccuracy: v }))} />
         <CheckboxField label={`Saya setuju data saya dikirim ke ${s?.bankName ?? 'bank yang dipilih'} untuk pengajuan ini.`} checked={consents.sendToBank} onChange={(v) => setConsents((c) => ({ ...c, sendToBank: v }))} />
         {error && (

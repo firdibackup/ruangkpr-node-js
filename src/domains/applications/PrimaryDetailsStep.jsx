@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { BriefcaseIcon, GaugeIcon, HandCoinsIcon, HouseIcon, InfoIcon, LockIcon, UserIcon } from 'lucide-react'
+import { GaugeIcon, HandCoinsIcon, InfoIcon, LockIcon } from 'lucide-react'
 import { api, showDemoControls } from '@/data/api'
 import { calculatePaymentCapacity } from '@/calculations/finance'
 import { useForm } from '@/lib/hooks'
@@ -9,7 +9,7 @@ import { CITIES } from '@/lib/regions'
 import { Button } from '@/components/ui/button'
 import { CheckboxField, ComboboxField, DateField, ErrorSummary, FormGrid, MoneyField, NumberField, RadioCards, SelectField, TextAreaField, TextField } from '@/components/shared/fields'
 import { UnsavedChangesGuard } from '@/components/shared/dialogs'
-import { Disclaimer, IconBox, Notice, Panel, Spinner } from '@/components/shared/ui'
+import { Disclaimer, Notice, Panel, Spinner } from '@/components/shared/ui'
 import { Aside } from '@/domains/optimize/shared'
 import { toEmployment, toPersonal, validateEmployment, validatePersonal, validatePrimaryLoan, validatePrimaryProperty } from './validation'
 import { calculatorBackPath, calculatorNextPath, isCalculatorFlow } from './calculatorFlow'
@@ -23,10 +23,10 @@ const HIGHLIGHT_ON_REJECT = ['monthlyIncome', 'vehicleDebt', 'cardDebt', 'otherD
 
 // Wizard steps 1–4: one short section per step, all sharing one form shape.
 const SECTIONS = {
-  1: { title: 'Profil Pribadi', icon: UserIcon, validate: validatePersonal },
-  2: { title: 'Data Pekerjaan & Penghasilan', icon: BriefcaseIcon, validate: validateEmployment },
-  3: { title: 'Detail Properti', icon: HouseIcon, validate: validatePrimaryProperty },
-  4: { title: 'Uang Muka & Pinjaman', icon: HandCoinsIcon, validate: validatePrimaryLoan },
+  1: { title: 'Profil pribadi', validate: validatePersonal },
+  2: { title: 'Pekerjaan dan penghasilan', validate: validateEmployment },
+  3: { title: 'Detail properti', validate: validatePrimaryProperty },
+  4: { title: 'Uang muka dan pinjaman', validate: validatePrimaryLoan },
 }
 
 function initialValues(data) {
@@ -209,10 +209,7 @@ export function PrimaryDetailsStep({ step, app, snapshot, onCreated, onSaved, fr
 
         <Panel as="fieldset" className="gap-5 sm:p-7">
           <legend className="contents">
-            <span className="flex items-center gap-3">
-              <IconBox icon={section.icon} />
-              <span className="text-lg font-extrabold">{section.title}</span>
-            </span>
+            <span className="text-2xl leading-8 font-display">{section.title}</span>
           </legend>
           <FormGrid>
             {step === 1 && (

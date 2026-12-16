@@ -54,7 +54,7 @@ describe('widgetLock', () => {
     expect(widgetLock('dti', noIncome.m, noIncome.d).action.kind).toBe('income')
 
     const noEstimate = scenario('mortgage_partial_rate')
-    expect(widgetLock('floatingImpact', noEstimate.m, noEstimate.d).reason).toBe('Butuh estimasi bunga floating')
+    expect(widgetLock('floatingImpact', noEstimate.m, noEstimate.d).reason).toBe('Butuh estimasi bunga mengambang')
 
     const noBalance = scenario('mortgage_active_normal', { outstandingPrincipal: null })
     expect(widgetLock('balanceProjection', noBalance.m, noBalance.d)).toMatchObject({ reason: 'Butuh sisa pokok', action: { kind: 'route' } })
@@ -79,7 +79,7 @@ describe('widget data', () => {
 
   it('projects the balance from today down to zero', () => {
     const points = balanceProjection(normal.d)
-    expect(points[0]).toEqual({ label: 'Kini', balance: normal.m.outstandingPrincipal })
+    expect(points[0]).toEqual({ label: 'Sekarang', balance: normal.m.outstandingPrincipal })
     expect(points.at(-1).balance).toBe(0)
     expect(points.every((p, i) => i === 0 || p.balance <= points[i - 1].balance)).toBe(true)
   })

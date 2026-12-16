@@ -436,7 +436,7 @@ function completeApplication(db, app, owner = db) {
     return
   }
   owner.mortgages.unshift(mortgageFromApplication(db, app, {}, owner))
-  pushActivity(db, { type: 'application_completed', category: 'application', title: 'KPR kamu sudah aktif', body: `${app.selection.bankName} · ${app.selection.productName}. Reminder pembayaran otomatis aktif.`, action: { label: 'Lihat KPR', route: '/my-kpr/overview' } }, owner)
+  pushActivity(db, { type: 'application_completed', category: 'application', title: 'KPR kamu sudah aktif', body: `${app.selection.bankName} · ${app.selection.productName}. Pengingat pembayaran otomatis aktif.`, action: { label: 'Lihat KPR', route: '/my-kpr/overview' } }, owner)
 }
 
 // Status matrix shared by the admin and the dev shortcuts (admin plan §4.3, doc 04 §9.1). A submit lands in
@@ -1456,11 +1456,11 @@ export function createApplicationApi({ store, call = createOperation(store) }) {
         pushActivity(db, { type: 'mortgage_monitoring_activated', category: 'mortgage', title: 'Pemantauan KPR diaktifkan', body: `${m.bankName}${m.productName ? ` · ${m.productName}` : ''}` })
         if (m.reminders.payment.length) {
           const h = Math.max(...m.reminders.payment)
-          pushActivity(db, { type: 'payment_reminder_scheduled', category: 'reminder', title: 'Reminder pembayaran dijadwalkan', body: `Kami akan mengingatkan pembayaran H-${h} sebelum jatuh tempo ${dateLong(due)}.`, action: { label: 'Lihat pembayaran', route: '/my-kpr/payment' } })
+          pushActivity(db, { type: 'payment_reminder_scheduled', category: 'reminder', title: 'Pengingat pembayaran dijadwalkan', body: `Kami akan mengingatkan pembayaran H-${h} sebelum jatuh tempo ${dateLong(due)}.`, action: { label: 'Lihat pembayaran', route: '/my-kpr/payment' } })
         }
         const days = m.currentRateType === 'fixed' && m.fixedUntil ? daysUntil({ fromDate: db.clock, targetDate: m.fixedUntil }) : null
         if (days !== null && days > 0 && days <= 90) {
-          pushActivity(db, { type: 'fixed_expiry_warning', category: 'warning', title: `Fixed rate berakhir dalam ${days} hari`, body: 'Lihat estimasi dampak ke cicilan kamu.', action: { label: 'Lihat dampak', route: '/my-kpr/rate' } })
+          pushActivity(db, { type: 'fixed_expiry_warning', category: 'warning', title: `Bunga tetap berakhir dalam ${days} hari`, body: 'Lihat estimasi dampak ke cicilan kamu.', action: { label: 'Lihat dampak', route: '/my-kpr/rate' } })
         }
         return { mortgage: m, scheduledReminderCount: m.reminders.payment.length * channels + fixedLeft.length * channels, applicationCreated: false }
       }),
@@ -1531,7 +1531,7 @@ export function createApplicationApi({ store, call = createOperation(store) }) {
         return result
       }),
       getCurrent: call('simulations.getCurrent', (db, { sort } = {}) => {
-        if (!db.simulation) fail('RESOURCE_NOT_FOUND', 'Belum ada simulasi. Mulai dari Explore atau pengajuan Take Over.', 404)
+        if (!db.simulation) fail('RESOURCE_NOT_FOUND', 'Belum ada simulasi. Mulai dari Jelajahi atau pengajuan Take Over.', 404)
         return runSimulation(db, db.simulation, sort)
       }),
       // Simulation history is not in MVP scope: say so instead of pretending it was stored.

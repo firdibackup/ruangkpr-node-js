@@ -1,22 +1,23 @@
 # Branding
 
-## Identitas aktif: Maxi
+## Identitas aktif: Mexi
 
-- Nama produk: **Maxi**. Logo horizontal warna dan putih berasal dari `public/maxi-logo-horizontal-{color,white}.svg` (PNG tersedia untuk materi eksternal).
-- Warna utama `#03313A` dan pendamping `#00C4A7` mengikuti logo. Font, skala warna pendukung, dan tata letak mengikuti sistem UI yang sudah ada.
+- Nama produk: **Mexi**. Logo horizontal warna dan putih berasal dari `public/mexi-logo-horizontal-{color,white}.svg` (PNG tersedia untuk materi eksternal).
+- Seluruh aplikasi memakai gaya mexi.id: tinta `#003539`, hijau toska `#00c2a8`, latar krem `#fcf9f2`, judul serif Newsreader, teks DM Sans, kartu 20px bergaris tipis tanpa bayangan. Logo di header masih bisa diganti lewat Admin → Brand.
 - Header memakai logo lengkap secara proporsional (128×40 px; versi ringkas 102×32 px), tanpa menggandakan nama di sebelah wordmark. `BrandIdentity` juga dipakai di pratinjau admin.
-- `public/brand/logo.svg` adalah simbol rumah/check Maxi; `favicon.svg` memakai simbol tersebut pada bidang gelap.
+- `public/brand/logo.svg` adalah simbol rumah/check Mexi; `favicon.svg` memakai simbol tersebut pada bidang gelap.
 - Email CS tetap **cs@ruangkpr.id** selama transisi, sesuai keputusan pemilik. Domain server, akun demo, kunci storage, dan ID cron lama dipertahankan untuk kompatibilitas.
 - Terapkan migrasi `20261023040319_maxi_brand.sql` untuk nama pengirim, isi email reminder, dan artikel bawaan pada database yang sudah berjalan. Template Auth dan subjek email perlu dipasang ulang sesuai runbook Supabase.
-- Bila ada style/logo lama yang sudah dipublish, gunakan **Admin → Brand → Kembalikan ke default** untuk memakai bawaan Maxi.
+- Bila ada style/logo lama yang sudah dipublish, gunakan **Admin → Brand → Kembalikan ke default** untuk memakai bawaan Mexi.
 
-Repo ini bisa di-copy menjadi situs lain. Yang membedakan satu situs dengan situs lain (warna, radius card, logo, font, nama, ilustrasi) hanya ada di tiga tempat, ditambah template email. Komponen tidak perlu disentuh.
+Repo ini bisa di-copy menjadi situs lain. Yang membedakan satu situs dengan situs lain (warna, radius card, logo, font, nama, ilustrasi) hanya ada di empat tempat, ditambah template email. Komponen tidak perlu disentuh.
 
 | Tempat | Isi |
 |---|---|
 | `src/brand/tokens.css` | Palet warna, token semantik (peran warna di UI), font, radius card |
+| `src/brand/auth.css` | Gaya mexi.id untuk halaman masuk, daftar, verifikasi, dan reset (`[data-auth]`); tidak ikut Admin → Brand, kecuali logo yang di-upload |
 | `src/brand/brand.js` | Nama, tagline, theme color, URL Google Fonts, email CS, link booking default |
-| `public/` dan `public/brand/` | Logo horizontal Maxi, favicon, ilustrasi, gambar layanan |
+| `public/` dan `public/brand/` | Logo horizontal Mexi, favicon, ilustrasi, gambar layanan |
 | `supabase/templates/*.html` | Nama dan warna di email OTP dan reset password (diubah manual) |
 
 `npm test` menjalankan `src/brand/brand.test.js`, yang mengecek kontras WCAG, kelengkapan palet, font, file aset, template email, dan memastikan tidak ada warna hex di luar `src/brand/`.
@@ -46,11 +47,11 @@ Chart: `--chart-principal` dan `--chart-interest` tampil berdampingan, jadi past
 ### 3. Font
 
 - `tokens.css`: `--body-font` dan `--heading-font`. Nama family pertama harus diberi tanda kutip, misalnya `"Inter", system-ui, sans-serif`.
-- `brand.js`: `fontsUrl` harus memuat setiap family di atas dengan **bobot 400–800** (UI memakai 500/600/700/800).
+- `brand.js`: `fontsUrl` harus memuat setiap family di atas. Font teks butuh **bobot 400–800** (UI memakai 500/600/700/800); judul (`font-display`) selalu bobot 400.
 
 ### 4. Radius card
 
-`--card-radius` di `tokens.css` (sekarang `24px`). Tombol tetap pill dan input tetap memakai radiusnya sendiri.
+`--card-radius` di `tokens.css` (sekarang `20px`). Tombol dan input memakai radiusnya sendiri (10px), tidak ikut berubah.
 
 ### 5. Identitas (`brand.js`)
 
@@ -71,20 +72,25 @@ Ganti file dengan **nama yang sama**. Daftar file wajib ada di `BRAND_FILES` (`b
 
 | File | Ukuran sekarang | Dipakai di |
 |---|---|---|
-| `../maxi-logo-horizontal-color.svg` | horizontal, viewBox 1436×451 | Header dan pratinjau admin |
-| `../maxi-logo-horizontal-white.svg` | horizontal, viewBox 1436×451 | Bawaan logo putih (field "Logo putih" di admin), untuk materi berlatar gelap |
-| `logo.svg` | persegi, viewBox 451×451 | Simbol Maxi untuk kebutuhan ikon |
+| `../mexi-logo-horizontal-color.svg` | horizontal, viewBox 1442×451 | Header, halaman masuk/daftar, dan surat pengantar |
+| `../mexi-logo-horizontal-white.svg` | horizontal, viewBox 1442×451 | Bawaan logo putih (field "Logo putih" di admin), untuk materi berlatar gelap |
+| `logo.svg` | persegi, viewBox 451×451 | Simbol Mexi untuk kebutuhan ikon |
 | `favicon.svg` | persegi | Tab browser |
-| `cover-auth.webp` | 2752×1536 | Panel kiri halaman masuk/daftar (desktop) |
-| `card-kpr.webp` | 500×500, latar transparan, padding ±18% | Kartu "Sudah punya KPR?" di Home |
-| `card-overview.webp` | 1672×941 | Siluet di pojok hero, warnanya mengikuti gradien |
-| `no-kpr-page.webp` | 1448×1086, latar putih | Empty state My KPR |
-| `service/1.webp`, `service/2.webp` | 2752×1536 | Kartu layanan di Explore |
-| `icon-service/256/{kpr-primary,take-over,refinancing}.webp` | 256×256 | Ikon layanan di Home |
+| `auth-pasangan.webp` | 731×768 | Rumah besar di panel halaman masuk/daftar |
+| `auth-ayah-anak.webp` | 460×483 | Rumah kecil di panel halaman masuk/daftar, foto di Beranda |
+| `dashboard/rumah.webp` | 1400×467 | KPR Saya (belum ada KPR) dan tab Properti |
+| `dashboard/bunga.webp` | 1200×800 | Pantau KPR dan tab Bunga |
+| `dashboard/take-over.webp` | 1400×467 | Take Over |
+| `dashboard/bandingkan.webp` | 1100×600 | Kartu Take Over di Beranda dan Jelajahi |
+| `dashboard/kpr-baru.webp` | 980×650 | Kartu KPR baru di Beranda |
+| `dashboard/dana-tambahan.webp` | 960×730 | Kartu Refinancing di Beranda dan Jelajahi |
+| `dashboard/foto-membaca.webp` | 731×768 | Foto di Beranda |
 
-`HouseIllustration` (SVG di kode) otomatis mengikuti palet, jadi tidak perlu diganti.
+Alamat gambar dibaca dari `brand.art` (`brand.js`). `bandingkan.webp` dan gambar lain tanpa latar dipasang di atas `bg-muted`.
 
 ### 7. Template email
+
+Email masih memakai nama Mexi dan warna lama: ditahan atas keputusan pemilik. Saat dilanjutkan, ikuti langkah ini lalu ganti `it.fails` menjadi `it` di `brand.test.js`.
 
 Di `supabase/templates/otp.html` dan `recovery.html`, ganti nama brand, warna aksen (`themeColor`), latar (`--palette-neutral-50`), dan abu-abu teks (`--palette-neutral-600`). File di repo **tidak** otomatis terpasang di server Supabase. Upload atau deploy ulang ke instance Supabase situs tersebut.
 
@@ -124,9 +130,9 @@ Untuk clone baru: atur default di file seperti langkah 1–8. Halaman admin hany
   | Latar halaman / card / subtle | `bg-background`, `bg-card`, `bg-muted` |
   | Teks utama / sekunder | `text-foreground`, `text-muted-foreground` |
   | Border halus / input / checkbox | `border-border`, `border-input`, `border-border-strong` |
-  | Aksi utama | `bg-primary` + `text-primary-foreground`, `hover:bg-primary-hover`, `active:bg-primary-pressed` |
+  | Aksi utama | `Button` bawaan (`bg-cta` + `text-cta-foreground`); di atas panel berwarna pakai `variant="ink"` |
   | Aksi lembut | `bg-secondary`, `hover:bg-secondary-hover` |
-  | CTA aqua (**hanya di permukaan gelap**) | `Button variant="inverse"` atau `bg-cta text-cta-foreground` |
+  | Judul | `font-display` (jangan ditambah `font-bold`) |
   | Link / aksen teks brand | `text-link`, `text-highlight` |
   | Permukaan gelap | `bg-inverse`, `text-inverse-foreground` |
   | Status | `text-{s}`, `bg-{s}-bg`, `border-{s}-border`, `bg-{s}-solid` dengan `s` = `success`, `warning`, `danger`, `info` |
