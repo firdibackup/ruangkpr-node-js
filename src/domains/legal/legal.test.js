@@ -9,6 +9,6 @@ describe('public legal documents', () => {
       expect(doc.summary).toBeTruthy()
     }
     expect(JSON.stringify(legalDocuments['kebijakan-privasi'])).toContain('arsip')
-    expect(LEGAL_VERSION).toBe('2026-11-06')
+    expect(LEGAL_VERSION).toBe('2026-12-16')
   })
 })

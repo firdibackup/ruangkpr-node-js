@@ -2,8 +2,8 @@
 // Plain data without imports: vite.config.js reads it for index.html.
 export const brand = {
   name: 'Mexi',
-  legalOperator: '[Pengelola Mexi — belum ditetapkan]',
-  legalOperatorNotice: 'Identitas pengelola Mexi masih berupa placeholder dan perlu dilengkapi. Maxloan adalah layanan terpisah dalam RE/MAX Indonesia yang dikelola PT Signature Properties.',
+  legalOperator: 'PT Pemuda Sejati',
+  legalOperatorNotice: 'Maxloan adalah layanan terpisah dalam RE/MAX Indonesia yang dikelola PT Signature Properties.',
   logo: '/mexi-logo-horizontal-color.svg',
   logoWhite: '/mexi-logo-horizontal-white.svg',
   // Public site; the logo on the sign-in pages links back to it.
