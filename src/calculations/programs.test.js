@@ -20,8 +20,12 @@ describe('primary compare', () => {
     expect(r.items.length).toBe(2) // XYZ requires 15% DP (LTV 85%) → excluded at 90% LTV
     expect(r.excluded.map((x) => x.bank.name)).toEqual(['Bank XYZ'])
     expect(r.capacity.remainingCapacity).toBe(3_750_000)
-    expect(r.items.filter((x) => x.recommended)).toHaveLength(1)
+    // The fixed installment fits, but the estimated floating one after it does not: no recommendation.
+    expect(r.items.some((x) => x.withinCapacity && x.paymentAfterFixed > 3_750_000)).toBe(true)
+    expect(r.items.filter((x) => x.recommended)).toHaveLength(0)
     expect(JSON.stringify(r)).not.toMatch(/secondary/i)
+    const roomier = comparePrimaryPrograms({ products: BANK_PRODUCTS, input: { ...primaryInput, monthlyIncome: 20_000_000 }, asOf })
+    expect(roomier.items.filter((x) => x.recommended)).toHaveLength(1)
   })
   it('programs over capacity stay visible with a warning flag', () => {
     const r = comparePrimaryPrograms({ products: BANK_PRODUCTS, input: { ...primaryInput, monthlyIncome: 9_000_000 }, asOf })
@@ -54,8 +58,9 @@ describe('primary affordability (milestone 1)', () => {
     const r = afford({})
     expect(r.capacity.remainingCapacity).toBe(3_750_000)
     expect(r.openCount).toBe(3)
-    expect(r.best).toMatchObject({ principal: 660_456_611, tenorMonths: 360, fixedRateBps: 550, maxLtvBps: 9000 })
-    expect(r.best.priceMax).toBe(733_840_678)
+    // Sized so the higher installment (the estimated floating one) fits the 3,75 jt capacity, not the promo rate alone.
+    expect(r.best).toMatchObject({ principal: 429_555_183, tenorMonths: 360, fixedRateBps: 550, maxLtvBps: 9000, ltvAssumed: false })
+    expect(r.best.priceMax).toBe(Math.floor((429_555_183 * 10_000) / 9000))
   })
   it('age caps the tenor at the maturity limit', () => {
     const r = afford({ birthDate: '1976-04-12' }) // 50 → 10–15 years left
@@ -141,5 +146,47 @@ describe('take over / top-up', () => {
     const r = evaluateTakeoverProduct({ product: { ...product, eligibility }, baseline, input: { ...input, mode: 'topup', requestedTopup: 100_000_000, purpose: 'renovation', tenorMonths: 240 }, asOf })
     expect(r.purposeOk).toBe(false)
     expect(r.eligibility).toBe('not_eligible')
+  })
+})
+
+// Imported catalog rows leave unpublished terms null: never read as 0, never a reason to rule a program out.
+describe('terms a bank has not published', () => {
+  const byId = (id) => BANK_PRODUCTS.find((p) => p.id === id)
+  const fixedOnly = (p) => p.ratePeriods.filter((r) => r.type === 'fixed')
+  const abc = byId('bpr_abc_primary_fix5_v4')
+  const primary = {
+    ...abc,
+    ratePeriods: fixedOnly(abc),
+    fees: { provisionBps: 100, admin: null, adminBps: 50, adminMin: 500_000, adminMax: 2_000_000 },
+    eligibility: { maximumDtiBps: null, maximumLtvBps: null, maximumTenorMonths: 360, minimumTenorMonths: 120 },
+  }
+  it('primary: a needs-review match with market floating, admin as a share of the loan and the minimum tenor', () => {
+    const r = comparePrimaryPrograms({ products: [primary], input: primaryInput, asOf })
+    expect(r.items).toHaveLength(1)
+    expect(r.items[0]).toMatchObject({ eligibility: 'needs_review', maxDtiBps: null, floatingRateBps: 1300, floatingEstimated: true, recommended: false })
+    expect(r.items[0].fees.admin).toBe(2_000_000) // 0,5% × 450 jt = 2,25 jt, capped at the 2 jt maximum
+    const short = comparePrimaryPrograms({ products: [primary], input: { ...primaryInput, tenorMonths: 60 }, asOf })
+    expect(short.excluded[0].reasons).toContain('Tenor minimal program 120 bulan')
+  })
+  it('primary affordability prices the home against the 70% reference', () => {
+    const r = primaryAffordability({ products: [primary], input: primaryInput, asOf })
+    expect(r.openCount).toBe(1)
+    expect(r.best).toMatchObject({ maxLtvBps: 7000, ltvAssumed: true })
+    expect(r.best.priceMax).toBe(Math.floor((r.best.principal * 10_000) / 7000))
+  })
+  it('top-up: sized on the 70% reference with market third-party fees, flagged for the bank to confirm', () => {
+    const xyz = byId('bpr_xyz_takeover_fix5_v3')
+    const product = { ...xyz, ratePeriods: fixedOnly(xyz), fees: { provisionBps: 100, admin: null, adminBps: 100 }, eligibility: { ...xyz.eligibility, maximumDtiBps: null, maximumLtvBps: null } }
+    const baseline = takeoverBaseline({ outstanding: 421_500_000, rateBps: 1050, rateType: 'floating', remainingMonths: 181, currentPayment: 5_000_000, penaltyBps: null, dueDay: 12, asOf })
+    const input = { mode: 'topup', goal: 'lower_payment', tenorMonths: 240, propertyValue: 750_000_000, monthlyIncome: 15_000_000, otherDebt: 1_500_000, requestedTopup: 50_000_000, purpose: 'renovation' }
+    const r = evaluateTakeoverProduct({ product, baseline, input, asOf })
+    expect(r).toMatchObject({ eligibility: 'needs_review', ltvAssumed: true, maxLtvBps: 7000, maxPlafon: 525_000_000, floatingRateBps: 1300 })
+    expect(r.principal).toBeLessThanOrEqual(525_000_000)
+    expect(r.reasons.join(' ')).toMatch(/Batas LTV Bank XYZ belum diumumkan/)
+    const cost = (code) => r.costs.find((c) => c.code === code).amount
+    expect(cost('admin')).toBe(Math.round(r.principal / 100))
+    expect(cost('appraisal')).toBe(1_500_000)
+    expect(cost('notary')).toBe(Math.round(r.principal / 100))
+    expect(cost('insurance')).toBeGreaterThan(0)
   })
 })

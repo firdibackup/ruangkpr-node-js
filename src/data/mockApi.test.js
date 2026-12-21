@@ -639,6 +639,23 @@ describe('admin catalog', () => {
     })
   })
 
+  it('terms the bank has not published may stay empty; the admin fee still needs an amount or a share', async () => {
+    await asAdmin()
+    const values = {
+      ...FULL,
+      ratePeriods: [FULL.ratePeriods[0]],
+      fees: { provisionBps: 100, admin: null, adminBps: 50, adminMin: 500_000, adminMax: 2_000_000 },
+      eligibility: { maximumDtiBps: null, maximumLtvBps: null, maximumTenorMonths: 300, minimumTenorMonths: 60 },
+    }
+    let p = await api.admin.products.create({ values })
+    p = await api.admin.products.publish(p.product.id, { reason: 'Katalog Maxloan', expectedVersion: p.product.rev })
+    expect(p.product).toMatchObject({ status: 'published' })
+    const noAdmin = await api.admin.products.create({ values: { ...values, fees: { provisionBps: 100, admin: null } } })
+    await expect(api.admin.products.publish(noAdmin.product.id, { reason: 'Katalog Maxloan', expectedVersion: noAdmin.product.rev })).rejects.toMatchObject({
+      fieldErrors: [expect.objectContaining({ field: 'admin' })],
+    })
+  })
+
   it('a Take Over + Top-up product needs at least one top-up purpose', async () => {
     await asAdmin()
     const values = { ...FULL, productTypes: ['takeover', 'topup'], fees: { ...FULL.fees, appraisal: 0, notary: 0, insurance: 0 }, eligibility: { maximumDtiBps: 4000, maximumLtvBps: 8000, maximumTenorMonths: 240, purposes: [] } }

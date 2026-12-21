@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { ArrowRightIcon, CircleCheckIcon, LightbulbIcon, SearchXIcon, StarIcon, TriangleAlertIcon } from 'lucide-react'
 import { api } from '@/data/api'
-import { simulateLoan } from '@/calculations/programs'
+import { adminFee, simulateLoan } from '@/calculations/programs'
 import { useResource } from '@/lib/hooks'
 import { dateShort, percentBps, rupiah, rupiahShort, tenorLabel } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -179,8 +179,9 @@ function ProgramSimulator({ app, item, capacity, onSaved, go, fromReview }) {
   const maxLoan = price - dp
   const minLoan = Math.max(50_000_000, Math.floor((maxLoan * 0.5) / 5_000_000) * 5_000_000)
   const maxYears = Math.min(30, Math.floor(item.product.eligibility.maximumTenorMonths / 12))
+  const minYears = Math.min(maxYears, Math.max(5, Math.ceil((item.product.eligibility.minimumTenorMonths ?? 0) / 12)))
   const [plafon, setPlafon] = useState(Math.min(app.data.loan.amount, maxLoan))
-  const [years, setYears] = useState(Math.min(Math.round(app.data.loan.tenorMonths / 12), maxYears))
+  const [years, setYears] = useState(Math.max(minYears, Math.min(Math.round(app.data.loan.tenorMonths / 12), maxYears)))
   const [ackStale, setAckStale] = useState(false)
   const [pending, setPending] = useState(false)
   const [apiError, setApiError] = useState('')
@@ -216,14 +217,14 @@ function ProgramSimulator({ app, item, capacity, onSaved, go, fromReview }) {
           </div>
         </div>
         <Slider id="rk-plafon" label="Plafon" valueText={rupiah(plafon)} min={minLoan} max={maxLoan} step={5_000_000} value={plafon} onChange={setPlafon} minLabel={rupiahShort(minLoan)} maxLabel={`${rupiahShort(maxLoan)} (Harga − DP)`} />
-        <Slider id="rk-tenor" label="Tenor" valueText={`${years} tahun`} min={5} max={maxYears} step={1} value={years} onChange={setYears} minLabel="5 tahun" maxLabel={`${maxYears} tahun`} />
+        <Slider id="rk-tenor" label="Tenor" valueText={`${years} tahun`} min={minYears} max={maxYears} step={1} value={years} onChange={setYears} minLabel={`${minYears} tahun`} maxLabel={`${maxYears} tahun`} />
         <dl className="flex flex-col rounded-[18px] bg-muted px-[18px] py-1.5" aria-live="polite">
           {[
             ['Cicilan per bulan (masa fixed)', rupiah(sim.payment), 'text-[22px]'],
             ...(sim.paymentAfterFixed ? [['Cicilan setelah fixed (estimasi)', rupiah(sim.paymentAfterFixed), 'text-[15px] text-warning']] : []),
             [`Total bunga (${years} tahun)`, rupiah(sim.totalInterest), 'text-[15px]'],
             ['Total bayar', rupiah(sim.totalPayment), 'text-[15px]'],
-            ['Biaya admin + provisi', rupiah(Math.round((plafon * item.product.fees.provisionBps) / 10_000) + item.product.fees.admin), 'text-[15px]'],
+            ['Biaya admin + provisi', rupiah(Math.round((plafon * item.product.fees.provisionBps) / 10_000) + adminFee(item.product.fees, plafon)), 'text-[15px]'],
           ].map(([k, v, cls]) => (
             <div key={k} className="flex items-center justify-between gap-3 border-b border-border py-3.5 last:border-b-0">
               <dt className="text-sm text-muted-foreground">{k}</dt>

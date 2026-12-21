@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils'
 import { api } from '@/data/api'
 import { useResource } from '@/lib/hooks'
 import { LOGO_UPLOAD, acceptOf, uploadProblem } from '@/data/documentRules'
-import { OCCUPATIONS, PROPERTY_TYPES, PURPOSES, bpsInput, dateShort, intInput, moneyInput, rupiah, toBps, toInt, toMoney } from '@/lib/format'
+import { OCCUPATIONS, PROPERTY_TYPES, PURPOSES, bpsInput, dateShort, intInput, moneyInput, percentBps, rupiah, toBps, toInt, toMoney } from '@/lib/format'
 import { Button } from '@/components/ui/button'
 import { CheckboxField, DateField, FieldError, FormGrid, MoneyField, NumberField, RateField, SelectField, TextAreaField, TextField } from '@/components/shared/fields'
 import { ConfirmDialog, FormDialog } from '@/components/shared/dialogs'
@@ -234,10 +234,24 @@ function toForm(c = {}) {
   }
 }
 
-function fromForm(f) {
+// Admin fee set as a share of the loan (imported catalog) has no field; typing an amount replaces it.
+function adminShareHint(f, original = {}) {
+  const fees = original.fees ?? {}
+  if (toMoney(f.admin) != null || fees.adminBps == null) return undefined
+  const range = [fees.adminMin != null && `min ${rupiah(fees.adminMin)}`, fees.adminMax != null && `maks ${rupiah(fees.adminMax)}`].filter(Boolean).join(', ')
+  return `Saat ini ${percentBps(fees.adminBps)} dari plafon${range ? ` (${range})` : ''}. Isi nominal untuk menggantinya.`
+}
+
+// `original` keeps the catalog terms this form has no field for (admin as a share of the loan, minimum tenor).
+function fromForm(f, original = {}) {
   const primary = f.productTypes.includes('primary')
   const takeover = f.productTypes.includes('takeover') || f.productTypes.includes('topup')
   const topup = f.productTypes.includes('topup')
+  const fees = original.fees ?? {}
+  const admin = toMoney(f.admin)
+  const adminShare = admin == null && fees.adminBps != null && { adminBps: fees.adminBps, adminMin: fees.adminMin ?? null, adminMax: fees.adminMax ?? null }
+  const floatingRateBps = toBps(f.floatingRateBps)
+  const minimumTenorMonths = original.eligibility?.minimumTenorMonths
   return {
     bankId: f.bankId,
     name: f.name,
@@ -245,13 +259,21 @@ function fromForm(f) {
     scheme: f.scheme,
     ratePeriods: [
       { type: 'fixed', durationMonths: toInt(f.fixedMonths), rateBps: toBps(f.fixedRateBps) },
-      { type: 'floating', durationMonths: null, rateBps: toBps(f.floatingRateBps), estimated: true },
+      // Left empty: the bank has not published one; matching uses the market estimate.
+      ...(floatingRateBps != null ? [{ type: 'floating', durationMonths: null, rateBps: floatingRateBps, estimated: true }] : []),
     ],
-    fees: { provisionBps: toBps(f.provisionBps), admin: toMoney(f.admin), ...(takeover && { appraisal: toMoney(f.appraisal), notary: toMoney(f.notary), insurance: toMoney(f.insurance) }) },
+    fees: {
+      provisionBps: toBps(f.provisionBps),
+      admin,
+      ...adminShare,
+      ...(fees.estimated === true && { estimated: true }),
+      ...(takeover && { appraisal: toMoney(f.appraisal), notary: toMoney(f.notary), insurance: toMoney(f.insurance) }),
+    },
     eligibility: {
       maximumDtiBps: toBps(f.maximumDtiBps),
       maximumLtvBps: toBps(f.maximumLtvBps),
       maximumTenorMonths: toInt(f.maximumTenorMonths),
+      ...(minimumTenorMonths != null && { minimumTenorMonths }),
       ...(primary && { minimumIncome: toMoney(f.minimumIncome), minimumAge: toInt(f.minimumAge), maximumAgeAtMaturity: toInt(f.maximumAgeAtMaturity), occupations: f.occupations, propertyTypes: f.propertyTypes }),
       ...(topup && { purposes: f.purposes }),
     },
@@ -349,12 +371,12 @@ function ProductForm({ data, setData }) {
     setSaving(true)
     try {
       if (!p) {
-        const d = await api.admin.products.create({ values: fromForm(f) })
+        const d = await api.admin.products.create({ values: fromForm(f, data.content) })
         toast('Draft produk tersimpan.')
         navigate(`/admin/products/${d.product.id}`, { replace: true })
         return
       }
-      applyDetail(await api.admin.products.update(p.id, { values: fromForm(f), expectedVersion: p.rev }))
+      applyDetail(await api.admin.products.update(p.id, { values: fromForm(f, data.content), expectedVersion: p.rev }))
       toast(p.status === 'published' ? 'Revisi tersimpan. Terbitkan agar berlaku.' : 'Draft produk tersimpan.')
     } catch (e) {
       setFieldErrors(asErrors(e))
@@ -366,7 +388,7 @@ function ProductForm({ data, setData }) {
   // Publishing sends unsaved edits first, so the admin never publishes something other than what is on screen.
   const publish = async () => {
     let d = data
-    if (dirty) d = applyDetail(await api.admin.products.update(p.id, { values: fromForm(f), expectedVersion: p.rev }))
+    if (dirty) d = applyDetail(await api.admin.products.update(p.id, { values: fromForm(f, data.content), expectedVersion: p.rev }))
     try {
       applyDetail(await api.admin.products.publish(p.id, { reason, expectedVersion: d.product.rev }))
     } catch (e) {
@@ -408,19 +430,19 @@ function ProductForm({ data, setData }) {
               <FormGrid>
                 <NumberField label="Masa fixed" suffix="bulan" value={f.fixedMonths} onChange={set('fixedMonths')} error={err('fixedMonths')} />
                 <RateField label="Bunga fixed" value={f.fixedRateBps} onChange={set('fixedRateBps')} error={err('fixedRateBps')} />
-                <RateField label="Estimasi bunga floating" value={f.floatingRateBps} onChange={set('floatingRateBps')} error={err('floatingRateBps')} />
+                <RateField label="Estimasi bunga floating" optional hint="Kosongkan bila bank belum mengumumkan; dihitung dengan estimasi pasar 13%." value={f.floatingRateBps} onChange={set('floatingRateBps')} error={err('floatingRateBps')} />
               </FormGrid>
             </Panel>
             <Panel>
               <PanelTitle>Biaya</PanelTitle>
               <FormGrid>
                 <TextField label="Provisi" suffix="% dari plafon" inputMode="decimal" placeholder="1,00" value={f.provisionBps} onChange={set('provisionBps')} error={err('provisionBps')} />
-                <MoneyField label="Biaya administrasi" value={f.admin} onChange={set('admin')} error={err('admin')} />
+                <MoneyField label="Biaya administrasi" hint={adminShareHint(f, data.content)} value={f.admin} onChange={set('admin')} error={err('admin')} />
                 {takeover && (
                   <>
-                    <MoneyField label="Biaya appraisal" value={f.appraisal} onChange={set('appraisal')} error={err('appraisal')} />
-                    <MoneyField label="Biaya notaris" value={f.notary} onChange={set('notary')} error={err('notary')} />
-                    <MoneyField label="Biaya asuransi" value={f.insurance} onChange={set('insurance')} error={err('insurance')} />
+                    <MoneyField label="Biaya appraisal" optional value={f.appraisal} onChange={set('appraisal')} error={err('appraisal')} />
+                    <MoneyField label="Biaya notaris" optional value={f.notary} onChange={set('notary')} error={err('notary')} />
+                    <MoneyField label="Biaya asuransi" optional hint="Biaya pihak ketiga yang kosong dihitung dengan estimasi pasar." value={f.insurance} onChange={set('insurance')} error={err('insurance')} />
                   </>
                 )}
               </FormGrid>
@@ -428,8 +450,8 @@ function ProductForm({ data, setData }) {
             <Panel>
               <PanelTitle>Syarat</PanelTitle>
               <FormGrid>
-                <TextField label="DTI maksimal" suffix="%" inputMode="decimal" value={f.maximumDtiBps} onChange={set('maximumDtiBps')} error={err('maximumDtiBps')} />
-                <TextField label="LTV maksimal" suffix="%" inputMode="decimal" value={f.maximumLtvBps} onChange={set('maximumLtvBps')} error={err('maximumLtvBps')} />
+                <TextField label="DTI maksimal" optional hint="Kosongkan bila bank belum mengumumkan; hasilnya perlu konfirmasi bank." suffix="%" inputMode="decimal" value={f.maximumDtiBps} onChange={set('maximumDtiBps')} error={err('maximumDtiBps')} />
+                <TextField label="LTV maksimal" optional hint="Kosongkan bila bank belum mengumumkan; dana dihitung dengan patokan 70%." suffix="%" inputMode="decimal" value={f.maximumLtvBps} onChange={set('maximumLtvBps')} error={err('maximumLtvBps')} />
                 <NumberField label="Tenor maksimal" suffix="bulan" value={f.maximumTenorMonths} onChange={set('maximumTenorMonths')} error={err('maximumTenorMonths')} />
                 {primary && (
                   <>
@@ -487,7 +509,7 @@ function ProductForm({ data, setData }) {
               )}
             </Panel>
           )}
-          {p && !archived && <PreviewPanel product={p} values={fromForm(f)} />}
+          {p && !archived && <PreviewPanel product={p} values={fromForm(f, data.content)} />}
         </div>
       </div>
       <ConfirmDialog

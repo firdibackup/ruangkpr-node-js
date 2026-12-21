@@ -69,7 +69,7 @@ function AffordabilityInsights({ data: { capacity, openCount, best } }) {
         items={[
           { k: 'Cicilan aman', v: `${rupiahShort(Math.max(0, capacity.remainingCapacity))}/bln`, sub: `${capacity.ratioBps / 100}% penghasilan − cicilan lain` },
           best && { k: 'Plafon KPR hingga', v: rupiahApprox(best.principal), sub: `tenor ${tenorLabel(best.tenorMonths)}` },
-          best && { k: 'Harga rumah hingga', v: rupiahApprox(best.priceMax), sub: `DP min ${100 - best.maxLtvBps / 100}%` },
+          best && { k: 'Harga rumah hingga', v: rupiahApprox(best.priceMax), sub: `DP min ${100 - best.maxLtvBps / 100}%${best.ltvAssumed ? ' (patokan)' : ''}` },
         ].filter(Boolean)}
       />
       {!room && <Notice tone="warn">Cicilan lain sudah memakai seluruh batas aman {capacity.ratioBps / 100}%. Coba lunasi sebagian cicilan lain atau gabungkan penghasilan pasangan.</Notice>}
