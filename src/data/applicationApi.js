@@ -18,6 +18,7 @@ import { ApiError } from './apiError'
 import { DEFAULT_UPLOAD, DOC_LABELS, DOC_REJECT_REASONS, UPLOAD_FORMATS, rejectMessage, requiredDocuments, uploadProblem } from './documentRules'
 import { DEFAULT_SUPPORT, supportInput, supportIssues } from './support'
 import { DEFAULT_REMINDERS } from './defaults'
+import { REFERENCE_LTV_BPS } from './lendingPolicy'
 import { healthPreviewCases } from './healthPreviewCases'
 import { createOperation } from './operation'
 import { STAFF } from './roles'
@@ -779,19 +780,22 @@ function productIssues(db, c, full) {
   if (!int(fixed?.durationMonths, 1, 359)) e.fixedMonths = 'Isi masa fixed dalam bulan.'
   else if (fixed.durationMonths >= el.maximumTenorMonths) e.fixedMonths = 'Masa fixed harus lebih pendek dari tenor maksimal.'
   if (!int(fixed?.rateBps, 1, 3000)) e.fixedRateBps = 'Isi bunga fixed 0,01–30%.'
-  if (!int(floating?.rateBps, 1, 3000)) e.floatingRateBps = 'Isi estimasi bunga floating 0,01–30%.'
+  // Terms a bank has not published stay null: matching uses market estimates or asks for bank confirmation (programs.js).
+  const optional = (v, min, max) => v == null || int(v, min, max)
+  const money = (v) => optional(v, 0, Number.MAX_SAFE_INTEGER)
+  if (floating && !int(floating.rateBps, 1, 3000)) e.floatingRateBps = 'Isi estimasi bunga floating 0,01–30%, atau kosongkan.'
   if (!int(fees.provisionBps, 0, 1000)) e.provisionBps = 'Provisi 0–10%.'
-  if (!int(fees.admin, 0, Number.MAX_SAFE_INTEGER)) e.admin = 'Isi biaya administrasi (boleh 0).'
-  if (refinance) for (const k of ['appraisal', 'notary', 'insurance']) if (!int(fees[k], 0, Number.MAX_SAFE_INTEGER)) e[k] = 'Isi biaya (boleh 0).'
-  if (!int(el.maximumDtiBps, 1, 10000)) e.maximumDtiBps = 'DTI maksimal 0,01–100%.'
-  if (!int(el.maximumLtvBps, 1, 10000)) e.maximumLtvBps = 'LTV maksimal 0,01–100%.'
+  const adminShare = fees.admin == null && int(fees.adminBps, 0, 1000) && money(fees.adminMin) && money(fees.adminMax) && !(fees.adminMin > fees.adminMax)
+  if (!int(fees.admin, 0, Number.MAX_SAFE_INTEGER) && !adminShare) e.admin = 'Isi biaya administrasi (boleh 0).'
+  if (refinance) for (const k of ['appraisal', 'notary', 'insurance']) if (!money(fees[k])) e[k] = 'Biaya 0 atau lebih, atau kosongkan.'
+  if (!optional(el.maximumDtiBps, 1, 10000)) e.maximumDtiBps = 'DTI maksimal 0,01–100%, atau kosongkan.'
+  if (!optional(el.maximumLtvBps, 1, 10000)) e.maximumLtvBps = 'LTV maksimal 0,01–100%, atau kosongkan.'
+  if (!optional(el.minimumTenorMonths, 1, el.maximumTenorMonths ?? 360)) e.maximumTenorMonths = 'Tenor minimal harus 1 bulan sampai tenor maksimal.'
   if (types.includes('primary')) {
-    if (!int(el.minimumIncome, 0, Number.MAX_SAFE_INTEGER)) e.minimumIncome = 'Isi penghasilan minimum (boleh 0).'
-    if (!int(el.minimumAge, 17, 70)) e.minimumAge = 'Usia minimum 17–70 tahun.'
-    if (!int(el.maximumAgeAtMaturity, 40, 85)) e.maximumAgeAtMaturity = 'Usia maksimal saat lunas 40–85 tahun.'
-    if (!el.occupations?.length) e.occupations = 'Pilih minimal satu jenis pekerjaan.'
-    else if (el.occupations.some((o) => typeof o !== 'string' || !o.trim() || o.length > 50)) e.occupations = 'Jenis pekerjaan manual harus diisi, maksimal 50 karakter.'
-    if (!el.propertyTypes?.length) e.propertyTypes = 'Pilih minimal satu jenis properti.'
+    if (!money(el.minimumIncome)) e.minimumIncome = 'Penghasilan minimum 0 atau lebih, atau kosongkan.'
+    if (!optional(el.minimumAge, 17, 70)) e.minimumAge = 'Usia minimum 17–70 tahun.'
+    if (!optional(el.maximumAgeAtMaturity, 40, 85)) e.maximumAgeAtMaturity = 'Usia maksimal saat lunas 40–85 tahun.'
+    if (el.occupations?.some((o) => typeof o !== 'string' || !o.trim() || o.length > 50)) e.occupations = 'Jenis pekerjaan manual harus diisi, maksimal 50 karakter.'
   }
   if (types.includes('topup') && !el.purposes?.length) e.purposes = 'Pilih minimal satu tujuan top-up.'
   if (!date(c.effectiveFrom)) e.effectiveFrom = 'Pilih tanggal mulai berlaku.'
@@ -1599,7 +1603,7 @@ export function createApplicationApi({ store, call = createOperation(store) }) {
           const reference = fixedLeft != null ? sim.baseline.payments[fixedLeft] : sim.baseline.currentPayment
           const cheaper = sim.items.filter((x) => reference - x.payment > 0 && x.netSaving > 0 && x.eligibility !== 'not_eligible' && !x.stale)
           const best = [...cheaper].sort((a, b) => a.payment - b.payment)[0]
-          const ltvs = productsOf(db).filter((p) => p.productTypes.includes('topup')).map((p) => p.eligibility.maximumLtvBps)
+          const ltvs = productsOf(db).filter((p) => p.productTypes.includes('topup')).map((p) => p.eligibility.maximumLtvBps ?? REFERENCE_LTV_BPS) // unpublished LTV: the same 70% reference as programs.js
           const maxLtvBps = ltvs.length ? Math.max(...ltvs) : null // empty catalog: no figure, never -Infinity
           const value = m.property?.estimatedValue
           opportunity = {
