@@ -1,10 +1,9 @@
 // Rule-based bank-product matching and simulation (PRD §9.8, §15; doc 03 §13–14).
 // Pure: callers pass `asOf`. Used by the mock adapter (compare/simulation) and by sliders (realtime detail).
-import { CAPACITY_RATIO_BPS, OLD_BANK_POLICY, STALE_AFTER_DAYS } from '@/data/lendingPolicy'
+import { CAPACITY_RATIO_BPS, MARKET_ESTIMATE, OLD_BANK_POLICY, REFERENCE_LTV_BPS, STALE_AFTER_DAYS } from '@/data/lendingPolicy'
 import { addMonths, daysUntil, nextDueDate, parseIsoDate } from './dates'
 import {
   calculateAnnuityPayment,
-  calculateMaxPrincipal,
   calculateOutstanding,
   calculatePaymentCapacity,
   calculateTakeoverScenario,
@@ -22,19 +21,35 @@ export function ageOn(birthDate, date) {
   return d.year - b.year - (d.month < b.month || (d.month === b.month && d.day < b.day) ? 1 : 0)
 }
 
+// Terms a bank may leave unpublished (null or absent): never read as 0, never a reason to drop a program.
+const known = (v) => v != null
+
+// A fixed amount, or a share of the plafon kept between a minimum and a maximum (e.g. 0,1%, min Rp500 rb).
+export function adminFee(fees, principal) {
+  if (!known(fees.adminBps)) return fees.admin ?? 0
+  const fee = Math.round((principal * fees.adminBps) / 10_000)
+  return Math.min(Math.max(fee, fees.adminMin ?? 0), fees.adminMax ?? Infinity)
+}
+
+// The bank's published minimum tenor (e.g. a promo rate only on loans of 3 years or more), as on the website.
+const belowMinimumTenor = (product, tenorMonths) => tenorMonths < (product.eligibility.minimumTenorMonths ?? 0)
+const minimumTenorReason = (product) => `Tenor minimal program ${product.eligibility.minimumTenorMonths} bulan`
+
+// Without a published floating rate the market estimate runs after the fixed period (`floatingEstimated`).
 export function productRatePeriods(product, termMonths) {
   const fixed = product.ratePeriods.find((p) => p.type === 'fixed')
-  const floating = product.ratePeriods.find((p) => p.type === 'floating')
+  const published = product.ratePeriods.find((p) => p.type === 'floating' && known(p.rateBps))
+  const floatingRateBps = published?.rateBps ?? MARKET_ESTIMATE.floatingRateBps
   const fixedMonths = Math.min(fixed.durationMonths, termMonths)
   const periods = [{ startMonth: 0, endMonth: fixedMonths - 1, annualRateBps: fixed.rateBps, rateType: 'fixed', estimated: false }]
   if (fixedMonths < termMonths) {
-    periods.push({ startMonth: fixedMonths, endMonth: termMonths - 1, annualRateBps: floating.rateBps, rateType: 'floating', estimated: true })
+    periods.push({ startMonth: fixedMonths, endMonth: termMonths - 1, annualRateBps: floatingRateBps, rateType: 'floating', estimated: true })
   }
-  return { periods, fixedMonths, fixedRateBps: fixed.rateBps, floatingRateBps: floating.rateBps }
+  return { periods, fixedMonths, fixedRateBps: fixed.rateBps, floatingRateBps, floatingEstimated: !published }
 }
 
 export function simulateLoan({ product, principal, termMonths }) {
-  const { periods, fixedMonths, fixedRateBps, floatingRateBps } = productRatePeriods(product, termMonths)
+  const { periods, fixedMonths, fixedRateBps, floatingRateBps, floatingEstimated } = productRatePeriods(product, termMonths)
   const schedule = generateAmortizationSchedule({ principal, termMonths, ratePeriods: periods })
   return {
     payment: schedule.rows[0].payment,
@@ -43,6 +58,7 @@ export function simulateLoan({ product, principal, termMonths }) {
     fixedMonths,
     fixedRateBps,
     floatingRateBps,
+    floatingEstimated,
     totalPayment: schedule.totals.payment,
     totalInterest: schedule.totals.interest,
   }
@@ -50,8 +66,9 @@ export function simulateLoan({ product, principal, termMonths }) {
 
 const RANK = { estimated_eligible: 0, needs_review: 1, not_eligible: 2 }
 
+// An unpublished DTI limit cannot confirm eligibility: the bank checks it (needs_review).
 function eligibilityFromDti(dtiRatio, maxDtiBps) {
-  if (dtiRatio === null) return 'needs_review'
+  if (dtiRatio === null || !known(maxDtiBps)) return 'needs_review'
   const max = maxDtiBps / 10_000
   if (dtiRatio <= max) return 'estimated_eligible'
   return dtiRatio <= max + 0.05 ? 'needs_review' : 'not_eligible'
@@ -60,20 +77,23 @@ function eligibilityFromDti(dtiRatio, maxDtiBps) {
 export function evaluatePrimaryProduct({ product, input, asOf }) {
   const e = product.eligibility
   const excluded = []
-  if (input.monthlyIncome > 0 && input.monthlyIncome < e.minimumIncome) excluded.push('Penghasilan di bawah minimum program')
+  if (input.monthlyIncome > 0 && known(e.minimumIncome) && input.monthlyIncome < e.minimumIncome) excluded.push('Penghasilan di bawah minimum program')
   // Jobs typed under "Lainnya" (user) and "Tambah manual" (admin) match ignoring case and spaces around.
+  // No list recorded = the bank published no job rule.
   const job = String(input.occupation ?? '').trim().toLowerCase()
-  if (job && !e.occupations.some((o) => o.toLowerCase() === job)) excluded.push('Jenis pekerjaan belum didukung program')
-  if (input.propertyType && !e.propertyTypes.includes(input.propertyType)) excluded.push('Jenis properti belum didukung program')
-  if (input.loanAmount / input.propertyPrice > e.maximumLtvBps / 10_000) excluded.push('Uang muka di bawah batas minimum program')
+  if (job && e.occupations?.length && !e.occupations.some((o) => o.toLowerCase() === job)) excluded.push('Jenis pekerjaan belum didukung program')
+  if (input.propertyType && e.propertyTypes?.length && !e.propertyTypes.includes(input.propertyType)) excluded.push('Jenis properti belum didukung program')
+  if (known(e.maximumLtvBps) && input.loanAmount / input.propertyPrice > e.maximumLtvBps / 10_000) excluded.push('Uang muka di bawah batas minimum program')
   if (input.tenorMonths > e.maximumTenorMonths) excluded.push('Tenor melebihi batas program')
+  if (belowMinimumTenor(product, input.tenorMonths)) excluded.push(minimumTenorReason(product))
   const age = input.birthDate ? ageOn(input.birthDate, asOf) : null
-  if (age !== null && (age < e.minimumAge || age + input.tenorMonths / 12 > e.maximumAgeAtMaturity)) {
+  if (age !== null && ((known(e.minimumAge) && age < e.minimumAge) || (known(e.maximumAgeAtMaturity) && age + input.tenorMonths / 12 > e.maximumAgeAtMaturity))) {
     excluded.push('Usia saat pengajuan atau saat lunas di luar batas program')
   }
   const sim = simulateLoan({ product, principal: input.loanAmount, termMonths: input.tenorMonths })
   const provision = Math.round((input.loanAmount * product.fees.provisionBps) / 10_000)
-  const fees = { provision, admin: product.fees.admin, total: provision + product.fees.admin }
+  const admin = adminFee(product.fees, input.loanAmount)
+  const fees = { provision, admin, total: provision + admin }
   const dtiRatio = input.monthlyIncome > 0 ? (sim.payment + input.existingDebt) / input.monthlyIncome : null
   return {
     productId: product.id,
@@ -110,7 +130,8 @@ export function comparePrimaryPrograms({ products, input, asOf, sort = 'total', 
     .filter((x) => !x.excluded.length)
     .map((x) => ({ ...x, withinCapacity: capacity ? x.payment <= capacity.remainingCapacity : null }))
     .sort(PRIMARY_SORTS[sort].compare)
-  const recommended = items.find((x) => x.eligibility === 'estimated_eligible' && x.withinCapacity && !x.stale)
+  // Recommended only when the installment after the fixed period (often an estimate) also fits.
+  const recommended = items.find((x) => x.eligibility === 'estimated_eligible' && x.withinCapacity && (x.paymentAfterFixed ?? 0) <= capacity.remainingCapacity && !x.stale)
   return {
     asOf,
     sort,
@@ -121,8 +142,7 @@ export function comparePrimaryPrograms({ products, input, asOf, sort = 'total', 
 }
 
 // What the profile alone can borrow, before a property is picked (Primary wizard milestone 1).
-// Property type and LTV are unknown yet, so only income, occupation and age open a program.
-// Uses the fixed rate over the full tenor: the first payment `comparePrimaryPrograms` checks against capacity.
+// Property type and LTV are unknown yet, so only income, occupation, age and tenor open a program.
 export function primaryAffordability({ products, input, asOf, ratioBps = CAPACITY_RATIO_BPS }) {
   const capacity = calculatePaymentCapacity({ monthlyIncome: input.monthlyIncome, existingDebt: input.existingDebt, ratioBps })
   const age = input.birthDate ? ageOn(input.birthDate, asOf) : null
@@ -130,8 +150,13 @@ export function primaryAffordability({ products, input, asOf, ratioBps = CAPACIT
     .filter((p) => p.productTypes.includes('primary') && isAvailable(p, asOf))
     .map((product) => {
       const e = product.eligibility
-      const tenorMonths = age === null ? e.maximumTenorMonths : Math.min(e.maximumTenorMonths, (e.maximumAgeAtMaturity - age) * 12)
-      const ok = input.monthlyIncome >= e.minimumIncome && (!input.occupation || e.occupations.includes(input.occupation)) && (age === null || age >= e.minimumAge) && tenorMonths >= 12
+      const tenorMonths = age === null || !known(e.maximumAgeAtMaturity) ? e.maximumTenorMonths : Math.min(e.maximumTenorMonths, (e.maximumAgeAtMaturity - age) * 12)
+      const ok =
+        (!known(e.minimumIncome) || input.monthlyIncome >= e.minimumIncome) &&
+        (!input.occupation || !e.occupations?.length || e.occupations.includes(input.occupation)) &&
+        (age === null || !known(e.minimumAge) || age >= e.minimumAge) &&
+        tenorMonths >= 12 &&
+        !belowMinimumTenor(product, tenorMonths)
       return ok && { product, tenorMonths }
     })
     .filter(Boolean)
@@ -139,10 +164,16 @@ export function primaryAffordability({ products, input, asOf, ratioBps = CAPACIT
   if (capacity.remainingCapacity > 0) {
     for (const { product, tenorMonths } of open) {
       const fixedRateBps = product.ratePeriods.find((p) => p.type === 'fixed').rateBps
-      const principal = calculateMaxPrincipal({ payment: capacity.remainingCapacity, annualRateBps: fixedRateBps, termMonths: tenorMonths })
+      // Both phases within capacity: a 1-year promo rate never sizes a 20-year loan. Installments scale with the
+      // principal, so size one unit loan and scale it to the capacity.
+      const unit = 1_000_000_000
+      const sim = simulateLoan({ product, principal: unit, termMonths: tenorMonths })
+      const principal = Math.floor((capacity.remainingCapacity * unit) / Math.max(sim.payment, sim.paymentAfterFixed ?? 0))
       if (principal > (best?.principal ?? 0)) {
         const maxLtvBps = product.eligibility.maximumLtvBps
-        best = { principal, priceMax: Math.floor((principal * 10_000) / maxLtvBps), tenorMonths, fixedRateBps, maxLtvBps }
+        // No published LTV: the price reads against the conservative reference, as the Properti step does.
+        const ltvBps = maxLtvBps ?? REFERENCE_LTV_BPS
+        best = { principal, priceMax: Math.floor((principal * 10_000) / ltvBps), tenorMonths, fixedRateBps, maxLtvBps: ltvBps, ltvAssumed: !known(maxLtvBps) }
       }
     }
   }
@@ -205,29 +236,47 @@ export function evaluateTakeoverProduct({ product, baseline, input, asOf, plafon
   const topup = input.mode === 'topup'
   const tenorMonths = tenorMonthsOverride ?? input.tenorMonths
   const f = product.fees
-  const fixedFees = f.admin + f.appraisal + f.notary + f.insurance
+  // Appraisal, notaris & APHT and asuransi the bank leaves unpublished take the market estimate; a published 0 stays 0.
+  const thirdParty = (plafon) => ({
+    appraisal: f.appraisal ?? MARKET_ESTIMATE.appraisal,
+    notary: f.notary ?? Math.round((plafon * MARKET_ESTIMATE.notaryBps) / 10_000),
+    insurance: f.insurance ?? Math.round((plafon * MARKET_ESTIMATE.insurancePerMilleYear * tenorMonths) / 12_000),
+  })
+  const feesAt = (plafon) => {
+    const t = thirdParty(plafon)
+    return adminFee(f, plafon) + t.appraisal + t.notary + t.insurance
+  }
   const prov = f.provisionBps / 10_000
-  const maxPlafon = input.propertyValue ? roundDownTo((input.propertyValue * product.eligibility.maximumLtvBps) / 10_000, 5_000_000) : null
+  // No published LTV: a top-up is sized on the conservative reference and marked for the bank to confirm.
+  const ltvAssumed = !known(product.eligibility.maximumLtvBps)
+  const maxLtvBps = ltvAssumed ? REFERENCE_LTV_BPS : product.eligibility.maximumLtvBps
+  const maxPlafon = input.propertyValue ? roundDownTo((input.propertyValue * maxLtvBps) / 10_000, 5_000_000) : null
   const needFor = (cash) => roundUpTo(cash / (1 - prov), 5_000_000)
 
   let principal = baseline.outstanding
   let minPlafon = baseline.outstanding
   if (topup) {
-    minPlafon = needFor(baseline.outstanding + fixedFees + baseline.exit.total)
-    const wanted = needFor(baseline.outstanding + input.requestedTopup + fixedFees + baseline.exit.total)
-    const upper = Math.max(minPlafon, maxPlafon ?? wanted)
-    principal = Math.min(Math.max(plafonOverride ?? Math.min(wanted, upper), minPlafon), upper)
+    const plan = (fixedFees) => {
+      minPlafon = needFor(baseline.outstanding + fixedFees + baseline.exit.total)
+      const wanted = needFor(baseline.outstanding + input.requestedTopup + fixedFees + baseline.exit.total)
+      const upper = Math.max(minPlafon, maxPlafon ?? wanted)
+      return Math.min(Math.max(plafonOverride ?? Math.min(wanted, upper), minPlafon), upper)
+    }
+    // Fees that are a share of the plafon depend on the plafon itself: estimate once, then settle.
+    principal = plan(feesAt(baseline.outstanding))
+    principal = plan(feesAt(principal))
   }
   const provision = Math.round(principal * prov)
   const treatment = topup ? 'deducted' : 'upfront'
+  const t = thirdParty(principal)
   const costs = [
     { code: 'old_bank_penalty', rateBps: baseline.exit.penaltyBps, amount: baseline.exit.penalty, treatment, estimated: baseline.exit.penaltyEstimated },
     { code: 'old_bank_admin', amount: baseline.exit.admin, treatment, estimated: true },
-    { code: 'provision', rateBps: f.provisionBps, amount: provision, treatment, estimated: false },
-    { code: 'admin', amount: f.admin, treatment, estimated: false },
-    { code: 'appraisal', amount: f.appraisal, treatment, estimated: true },
-    { code: 'notary', amount: f.notary, treatment, estimated: true },
-    { code: 'insurance', amount: f.insurance, treatment, estimated: true },
+    { code: 'provision', rateBps: f.provisionBps, amount: provision, treatment, estimated: f.estimated === true },
+    { code: 'admin', amount: adminFee(f, principal), treatment, estimated: f.estimated === true },
+    { code: 'appraisal', amount: t.appraisal, treatment, estimated: true },
+    { code: 'notary', amount: t.notary, treatment, estimated: true },
+    { code: 'insurance', amount: t.insurance, treatment, estimated: true },
   ]
   const sim = simulateLoan({ product, principal, termMonths: tenorMonths })
   const comparison = calculateTakeoverScenario({ current: { payments: baseline.payments }, proposed: { payments: sim.payments }, costs })
@@ -235,7 +284,7 @@ export function evaluateTakeoverProduct({ product, baseline, input, asOf, plafon
     topup && input.propertyValue
       ? calculateTopupScenario({
           propertyValue: input.propertyValue,
-          maxLtvBps: product.eligibility.maximumLtvBps,
+          maxLtvBps,
           oldOutstanding: baseline.outstanding,
           newLoanAmount: principal,
           deductedCosts: costs,
@@ -247,6 +296,7 @@ export function evaluateTakeoverProduct({ product, baseline, input, asOf, plafon
   const reasons = []
   let eligibility = eligibilityFromDti(dtiRatio, product.eligibility.maximumDtiBps)
   if (dtiRatio === null) reasons.push('Penghasilan belum diisi; kelayakan akan dihitung setelah data lengkap')
+  else if (!known(product.eligibility.maximumDtiBps)) reasons.push(`Batas rasio cicilan ${product.bank.name} belum diumumkan; perlu konfirmasi bank`)
   else if (eligibility !== 'estimated_eligible') reasons.push(`Rasio cicilan di atas batas ${product.eligibility.maximumDtiBps / 100}% ${product.bank.name}`)
   // No purposes recorded (catalog rows filled outside the admin form) = no top-up purpose accepted, as the form shows it.
   const purposeOk = !topup || (product.eligibility.purposes ?? []).includes(input.purpose)
@@ -254,12 +304,16 @@ export function evaluateTakeoverProduct({ product, baseline, input, asOf, plafon
     eligibility = 'not_eligible'
     reasons.unshift(`Tujuan dana belum sesuai kebijakan ${product.bank.name}`)
   }
-  const withinLtv = maxPlafon === null ? null : principal <= maxPlafon
+  // The reference only sizes a top-up; it never rules a program out (the bank's own limit may be higher).
+  const withinLtv = maxPlafon === null || ltvAssumed ? null : principal <= maxPlafon
   if (withinLtv === false) {
     eligibility = 'not_eligible'
-    reasons.push(`Plafon melebihi LTV maksimal ${product.eligibility.maximumLtvBps / 100}%`)
+    reasons.push(`Plafon melebihi LTV maksimal ${maxLtvBps / 100}%`)
   }
-  if (maxPlafon === null && eligibility === 'estimated_eligible') {
+  if (ltvAssumed && eligibility !== 'not_eligible') {
+    eligibility = 'needs_review'
+    reasons.push(`Batas LTV ${product.bank.name} belum diumumkan; perlu konfirmasi bank${topup ? `, dana dihitung dengan patokan ${REFERENCE_LTV_BPS / 100}%` : ''}`)
+  } else if (maxPlafon === null && eligibility === 'estimated_eligible') {
     eligibility = 'needs_review'
     reasons.push('Nilai properti belum diisi, LTV belum dapat dicek')
   }
@@ -270,6 +324,10 @@ export function evaluateTakeoverProduct({ product, baseline, input, asOf, plafon
   if (tenorMonths > product.eligibility.maximumTenorMonths) {
     eligibility = 'not_eligible'
     reasons.push('Tenor melebihi batas program')
+  }
+  if (belowMinimumTenor(product, tenorMonths)) {
+    eligibility = 'not_eligible'
+    reasons.push(minimumTenorReason(product))
   }
   const upfront = comparison.costs.upfront
   return {
@@ -285,11 +343,14 @@ export function evaluateTakeoverProduct({ product, baseline, input, asOf, plafon
     principal,
     minPlafon,
     maxPlafon,
+    maxLtvBps,
+    ltvAssumed,
     payment: sim.payment,
     paymentAfterFixed: sim.paymentAfterFixed,
     fixedMonths: sim.fixedMonths,
     fixedRateBps: sim.fixedRateBps,
     floatingRateBps: sim.floatingRateBps,
+    floatingEstimated: sim.floatingEstimated,
     totalPayment: sim.totalPayment,
     totalInterest: sim.totalInterest,
     costs,
