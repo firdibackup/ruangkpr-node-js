@@ -394,7 +394,7 @@ function ProgramDetail({ sim, item }) {
                       { k: 'Top-up kotor', v: rupiah(x.topup.grossTopup) },
                       { k: 'Biaya dipotong', v: `−${rupiah(x.topup.deductedCosts)}` },
                       { k: 'Dana bersih diterima', v: rupiah(x.topup.netTopup), tone: x.topup.fundingGap > 0 ? 'warn' : 'ok', strong: true },
-                      { k: `LTV baru (maks ${item.product.eligibility.maximumLtvBps / 100}%)`, v: percentRatio(x.topup.newLtvRatio), tone: x.topup.withinLtv ? undefined : 'bad' },
+                      { k: `LTV baru (${x.ltvAssumed ? 'patokan' : 'maks'} ${x.maxLtvBps / 100}%)`, v: percentRatio(x.topup.newLtvRatio), tone: x.topup.withinLtv === false ? 'bad' : undefined },
                     ]}
                   />
                   <div className={cn('mt-2.5 flex items-center gap-2 rounded-xl px-3.5 py-3 text-[13px] font-bold', !x.purposeOk ? TONE_BOX.bad : x.topup.fundingGap > 0 ? TONE_BOX.warn : TONE_BOX.ok)}>
@@ -427,14 +427,14 @@ function ProgramDetail({ sim, item }) {
                     { k: 'Cicilan baru', v: `${rupiah(x.payment)}/bln`, tone: x.paymentWithinCap ? undefined : 'bad' },
                     { k: 'Total bunga', v: rupiah(x.totalInterest) },
                     { k: 'Total pembayaran', v: rupiah(x.totalPayment) },
-                    { k: 'Estimasi DTI', v: `${percentRatio(x.dtiRatio)} (batas ${x.maxDtiBps / 100}%)`, tone: eligTone },
+                    { k: 'Estimasi DTI', v: `${percentRatio(x.dtiRatio)} (${x.maxDtiBps == null ? 'batas belum diumumkan bank' : `batas ${x.maxDtiBps / 100}%`})`, tone: eligTone },
                   ]
                 : [
                     { k: 'Break-even', v: x.breakEven.month ? `${x.breakEven.month} bulan` : 'Tidak ada titik impas', tone: x.breakEven.month ? undefined : 'bad' },
                     x.breakEven.month && x.sustainedBreakEvenMonth !== x.breakEven.month && { k: 'Break-even bertahan', v: x.sustainedBreakEvenMonth ? `${x.sustainedBreakEvenMonth} bulan` : 'Tidak bertahan', tone: 'warn' },
                     { k: `Net saving sampai ${tenorLabel(x.horizonMonths)}`, v: rupiah(x.netSaving), tone: x.netSaving >= 0 ? 'ok' : 'bad' },
                     { k: 'Total bunga', v: rupiah(x.totalInterest) },
-                    { k: 'Estimasi DTI', v: `${percentRatio(x.dtiRatio)} (batas ${x.maxDtiBps / 100}%)`, tone: eligTone },
+                    { k: 'Estimasi DTI', v: `${percentRatio(x.dtiRatio)} (${x.maxDtiBps == null ? 'batas belum diumumkan bank' : `batas ${x.maxDtiBps / 100}%`})`, tone: eligTone },
                   ]
             }
           />
